@@ -20,6 +20,8 @@ jobs:
           java-version: '17'
       - name: Build unsigned ArkWeb application
         run: bash ohos/build.sh "$RUNNER_TEMP/OpenGame-ohos-unsigned.hap"
+      - name: Verify ArkTS and embedded game assets
+        run: node tests/bundle.mjs "$RUNNER_TEMP/OpenGame-ohos-unsigned.hap"
       - uses: actions/upload-artifact@v4
         with:
           name: OpenGame-ohos

@@ -17,6 +17,18 @@
 
 ![Windows 独立客户端](images/windows-home.png)
 
+### 手机上怎么选
+
+[下载测试版](https://github.com/SuperAlways/dsh-opengame/releases) 后按平台选择。想直接用手机体验，也可以在浏览器[打开播放器](https://superalways.github.io/html-playground/opengame/)。
+
+| 设备 | 文件与使用方式 |
+| --- | --- |
+| Android ARM64 | `OpenGame-arm64.apk` 使用测试签名，供侧载试用。请保持系统 WebView 为较新版本。安装签名不同的包之前先导出游戏和存档。 |
+| iPhone | `OpenGame-ios-unsigned.ipa` 供开发者签名，无法直接点开安装。也可以在 Mac 上从源码构建，用 Xcode 配置自己的开发团队并运行。 |
+| OpenHarmony | `OpenGame-ohos-unsigned.hap` 使用 ArkWeb 和公开 SDK API 26。需要兼容系统和相应签名。请先确认设备与签名要求，不能把它当作通用的华为手机安装包。 |
+
+手机和 Windows 便携版自带《青岚剑录》。普通游玩、手动二创、辅助与剧情事件在本地运行。独立客户端不包含模型服务，使用 DSH 智能试改请按下文启动本机服务。各端的游戏与存档不会自动同步。
+
 ### 从源码构建客户端
 
 在仓库根目录执行。生成目录选择仓库外尚未创建的位置。
@@ -26,9 +38,10 @@
 | Windows x64 | Windows、PowerShell、.NET Framework 4.8。执行 `./windows/build.ps1 -Output D:/Builds/OpenGame`。可传入 `-SdkArchive` 指定脚本所列版本的本地 WebView2 NuGet 包。 |
 | Android ARM64 | 安装 Flutter、Android SDK、JDK 21。执行 `node mobile/prepare.mjs ../client-android android`，进入该目录，运行 `flutter build apk --release --target-platform android-arm64`。 |
 | iOS | 在安装 Flutter、Xcode 的 macOS 上执行 `node mobile/prepare.mjs ../client-ios ios`，进入该目录，运行 `flutter build ios --release --no-codesign`。安装到设备需要签名。 |
-| 鸿蒙 | 使用 OH Flutter 工具链及对应 SDK，将 FLUTTER_BIN 指向支持 ohos 的 flutter，放在 PATH 首位。执行 `node mobile/prepare.mjs ../client-ohos ohos` 生成工程。构建和设备签名由鸿蒙工具链处理。 |
+| OpenHarmony API 26 | Linux、Node.js 22、Java 17、curl、Python 3、unzip。执行 `bash ohos/build.sh ../OpenGame-ohos-unsigned.hap`。脚本下载并核验公开 SDK 和 Hvigor，在临时目录生成工程，输出未签名 ArkWeb 应用。 |
+| OH Flutter 工程 | 使用 OH Flutter 工具链及对应 SDK，将 FLUTTER_BIN 指向支持 ohos 的 flutter，放在 PATH 首位。执行 `node mobile/prepare.mjs ../client-ohos ohos` 生成工程。构建和设备签名由鸿蒙工具链处理。 |
 
-移动端工程生成器将播放器、图标和示例资源打入应用。Flutter 使用设备内的回环地址提供文件，普通游玩无需电脑在线。使用系统文件选择器导入单个 HTML 或 ZIP。Android 工作流产物供侧载测试，使用构建机生成的测试签名。更换签名重新安装前请备份存档。客户端之间不自动同步数据。
+Flutter 使用设备内的回环地址提供文件，ArkWeb 从随包资源读取。可用系统文件选择器导入单个 HTML 或 ZIP。OpenHarmony 版使用浏览器的下载接口，导出取决于设备 WebView 支持。
 
 ## 玩与改
 
@@ -77,6 +90,8 @@ node tools/pack.mjs ./web/qinglan ../qinglan.zip
 - [plugin/](../plugin/) 是 DSH 与 DSH Go 的插件包。按宿主支持的本地插件方式加载此目录，DSH 命令 `/opengame` 可附一条 HTTPS 游戏链接。在 DSH Go 的抽屉打开播放器，或将一条游戏链接放入输入框，点“导入游戏链接”。播放器打开后由玩家确认读取。插件使用系统浏览器，不上传本机文件。
 
 ## 测试与许可
+
+`node tests/bundle.mjs <安装包路径>` 可检查本次构建的启动文件、播放器资源、随包游戏大小与 SHA-256。请在对应版本的源码目录运行。对外发布的文件可用下载页中的 `SHA256SUMS.txt` 复核整个包。
 
 `npm test` 运行核心测试。若已设置 DSH 源码目录，使用 `node --experimental-transform-types --test tests/*.test.mjs` 执行含脚本模型的 AgentLoop 测试，不请求付费服务。浏览器测试使用 Playwright，可先执行 `npm install` 和 `npx playwright install chromium`，再运行 `npm run test:ui` 、`npm run test:imports` 和 `npm run test:mobile`。可通过 CHROME_PATH 指定 Chrome 可执行文件。
 
