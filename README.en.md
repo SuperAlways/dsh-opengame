@@ -33,7 +33,7 @@ Open **Remix** and add an option to put away your sword and pick up the lantern.
 
 Choose **开始试玩** in the [player](https://superalways.github.io/html-playground/opengame/). You can train four times at the ferry, adjust your attack during the fight, or create the peaceful route above. The demo includes six short chapters and three illustrated storyboards.
 
-- **Your library.** Import an HTML file, ZIP, folder or publisher link. A readable manifest lets the player fetch startup files first, resume downloads and reuse verified assets. A link without a manifest is saved as a bookmark.
+- **Your library.** Import an HTML file, ZIP, folder or publisher link. A readable manifest lets the player fetch startup files first, resume downloads and reuse verified assets. For ordinary pages, OpenGame tries to save discoverable static files. Check for updates manually and keep both versions with separate saves. [Invitation to creators](docs/open-game.md) · [OpenGame 0.1 (中文)](docs/protocol.zh-CN.md)
 - **Your versions.** Find a conversation by project, restore checkpoints, and export a game ZIP and save file separately. Back up important data before clearing browser storage.
 - **Phone layouts.** In Remix, choose 手机适配 to adjust the viewport and control size. Compare the original and copy in four preview sizes. The preview checks visible controls for small targets and blocked centers.
 - **Optional AI.** A locally configured DSH session can suggest a route, supported save changes or a layout through [opengame-mobile](skills/opengame-mobile/SKILL.md). You approve the result. Playing and editing by hand require no account or model.

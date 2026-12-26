@@ -33,7 +33,7 @@ Erstelle eine Variante, in der du das Schwert wegsteckst und die Laterne aufhebs
 
 Wähle **开始试玩** auf der Startseite. Trainiere viermal am Fähranleger oder teste die beiden Möglichkeiten oben. Die Demo enthält sechs kurze Kapitel und drei Storyboards.
 
-- **Lokale Bibliothek.** Importiere HTML, ZIP, Ordner oder einen Link des Autors. Mit einem lesbaren Manifest können Spiele in Etappen geladen, Downloads fortgesetzt und vollständige Pakete offline gespielt werden. Ansonsten bleibt der Link als Lesezeichen erhalten.
+- **Lokale Bibliothek.** Importiere HTML, ZIP, Ordner oder einen Link des Autors. Mit einem lesbaren Manifest können Spiele in Etappen geladen, Downloads fortgesetzt und vollständige Pakete offline gespielt werden. Bei normalen Webseiten versucht OpenGame, zugängliche statische Dateien zu speichern. Du kannst nach Updates suchen und beide Versionen mit eigenen Spielständen behalten. [Einladung an Kreative](docs/open-game.md) · [OpenGame 0.1 (中文)](docs/protocol.zh-CN.md)
 - **Versionen und Spielstände.** Finde Unterhaltungen nach Projekt, lade frühere Spielstände und exportiere das Spiel als ZIP und den Spielstand getrennt.
 - **Touch-Bedienung.** Unter 手机适配 kannst du die Steuerung anpassen und vier Bildschirmgrößen vergleichen. Die Vorschau erkennt kleine und verdeckte Schaltflächen.
 - **Optionale KI.** Lokal eingerichtetes DSH kann alternative Wege, Spielhilfen oder mit [opengame-mobile](skills/opengame-mobile/SKILL.md) ein mobiles Layout vorschlagen. Du bestätigst die Änderungen. Zum Spielen und manuellen Bearbeiten brauchst du kein Modell.

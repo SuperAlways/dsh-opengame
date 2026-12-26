@@ -35,7 +35,7 @@ write('lib/main.dart',readFileSync(join(repo,'mobile/lib/main.dart')))
 write('lib/picker.dart',readFileSync(join(repo,'mobile/lib/',oh?'picker_ohos.dart':'picker.dart')))
 write('pubspec.yaml',`name: opengame
 publish_to: none
-version: 0.0.6+6
+version: 0.0.7+7
 environment:
   sdk: '>=3.8.0 <4.0.0'
 dependencies:

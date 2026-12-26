@@ -27,7 +27,7 @@ file('build-profile.json5',{
   modules:[{name:'entry',srcPath:'./entry',targets:[{name:'default',applyToProducts:['default']}]}]
 })
 file('entry/build-profile.json5',{apiType:'stageMode',targets:[{name:'default',runtimeOS:'OpenHarmony'}]})
-file('AppScope/app.json5',{app:{bundleName:'io.github.superalways.opengame',vendor:'SuperAlways',versionCode:6,versionName:'0.0.6',icon:'$media:book',label:'$string:app_name'}})
+file('AppScope/app.json5',{app:{bundleName:'io.github.superalways.opengame',vendor:'SuperAlways',versionCode:7,versionName:'0.0.7',icon:'$media:book',label:'$string:app_name'}})
 file('AppScope/resources/base/element/string.json',{string:[{name:'app_name',value:'OpenGame'}]})
 file('AppScope/resources/base/media/book.png',readFileSync(join(base,'web/art/icon512.png')))
 file(source+'module.json5',{module:{name:'entry',type:'entry',mainElement:'EntryAbility',deviceTypes:['default','tablet'],deliveryWithInstall:true,installationFree:false,pages:'$profile:main_pages',

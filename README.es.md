@@ -33,7 +33,7 @@ Crea una variante y añade la opción de guardar la espada y recoger el farol. P
 
 Pulsa **开始试玩** en la página de inicio. Puedes entrenar cuatro veces en el embarcadero o probar las dos opciones anteriores. La demo incluye seis capítulos breves y tres episodios en forma de guion gráfico.
 
-- **Biblioteca local.** Importa HTML, ZIP, carpetas o enlaces de autor. Con un manifiesto válido puedes jugar mientras se descargan los recursos, reanudar la descarga y jugar sin conexión al completarla. Sin manifiesto se guarda el enlace.
+- **Biblioteca local.** Importa HTML, ZIP, carpetas o enlaces de autor. Con un manifiesto válido puedes jugar mientras se descargan los recursos, reanudar la descarga y jugar sin conexión al completarla. En páginas normales se intenta guardar los archivos estáticos accesibles. Puedes buscar actualizaciones y conservar dos versiones con partidas separadas. [Invitación a autores](docs/open-game.md) · [OpenGame 0.1 (中文)](docs/protocol.zh-CN.md)
 - **Versiones y partidas.** Busca conversaciones por proyecto, restaura puntos de guardado y exporta por separado el ZIP y la partida.
 - **Pantallas táctiles.** Usa 手机适配 para ajustar los controles y comparar cuatro tamaños de pantalla. La vista previa detecta botones pequeños o tapados.
 - **IA opcional.** Una instalación local de DSH puede proponer rutas, ajustes compatibles y cambios de interfaz con [opengame-mobile](skills/opengame-mobile/SKILL.md). Tú confirmas cada cambio. Para jugar y editar a mano no hace falta un modelo.

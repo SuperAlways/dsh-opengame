@@ -33,7 +33,7 @@ Crie uma versão com a opção de guardar a espada e pegar a lanterna. Experimen
 
 Selecione **开始试玩** na página inicial. Treine quatro vezes no cais ou experimente as opções acima. A demo inclui seis capítulos curtos e três episódios em forma de storyboard.
 
-- **Biblioteca local.** Importe HTML, ZIP, pastas ou links do autor. Com um manifesto válido, você pode carregar arquivos por etapas, retomar downloads e jogar offline após baixar tudo. Sem o manifesto, só o link fica salvo.
+- **Biblioteca local.** Importe HTML, ZIP, pastas ou links do autor. Com um manifesto válido, você pode carregar arquivos por etapas, retomar downloads e jogar offline após baixar tudo. Para páginas comuns, o OpenGame tenta salvar arquivos estáticos acessíveis. Procure atualizações e mantenha as duas versões com partidas separadas. [Convite aos criadores](docs/open-game.md) · [OpenGame 0.1 (中文)](docs/protocol.zh-CN.md)
 - **Versões e progresso.** Encontre conversas por projeto, restaure pontos de salvamento e exporte o jogo em ZIP e a partida em arquivos separados.
 - **Controles de toque.** Em 手机适配, ajuste os botões e compare quatro tamanhos de tela. A prévia sinaliza controles pequenos ou encobertos.
 - **IA opcional.** O DSH local pode sugerir caminhos, ajustes compatíveis e adaptações com [opengame-mobile](skills/opengame-mobile/SKILL.md). Você confirma as mudanças. Jogar e editar manualmente dispensa o uso de modelos.

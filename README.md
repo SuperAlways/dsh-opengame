@@ -44,14 +44,22 @@ OpenGame 是一个开源 HTML 游戏平台，接入了 [DeepSeek Harness (DSH)](
 
 ## 带着自己的游戏库出发
 
-- **从链接到离线**　导入本地 HTML、ZIP、文件夹或作者链接。带资源清单的作品先准备启动文件，其余内容分批下载。可以暂停、续传，也可以等「已下载完全」后断网游玩。未能读取清单的网页只保存网址。
+- **从链接到离线**　导入本地 HTML、ZIP、文件夹或作者链接。带资源清单的作品先准备启动文件，其余内容分批下载。可以暂停、续传，也可以等「已下载完全」后断网游玩。普通网页尝试保存可读取的静态文件，无法抓取时可保留网址。可在详情手动检查更新、比较文件，按游戏开启每日检查。
 - **保留每次选择**　按项目找回创作对话。原版和副本各有自己的存档，读档前自动保存当前进度。重要作品可导出 ZIP，并单独备份存档。
 - **让手机更好玩**　「游戏二创 → 手机适配」可调整视口、画布布局和按钮大小。「手机试屏」可以对比原版和副本，在四种屏幕上试点控件，检查遮挡和横向溢出。
 - **按需使用 AI**　本机启用 DSH 后，可以描述新路线、提出游玩辅助请求，或让 [opengame-mobile](skills/opengame-mobile/SKILL.md) 根据布局特征建议适配方案。模型提出建议，玩家决定是否采用。普通游玩和手动编辑无需模型。
 
 ## 给创作者
 
-用 HTML、JavaScript 和 CSS 制作游戏，保留可读、可改的源文件。用 [opengame.json](web/qinglan/opengame.json) 声明入口、版本、资源、故事目录和开放的数值。用 [存档接口](web/qinglan/game.js) 让玩家接着昨天的进度继续玩。剧情导演需要游戏本身提供事件和规则。
+[OpenGame 作者倡议](docs/open-game.md)　·　[原生游戏协议 0.1 与示例](docs/protocol.zh-CN.md)　·　[DSH 创作指导](skills/opengame-standard/SKILL.md)
+
+「新建游戏」可以生成星光收集或客栈经营工程，附带世界观、二创资料、导演事件和存档约定。「协议与发布」用来填写新版说明、声明旧档可否沿用并生成本地新版本。玩家选择是否保留两版、复制进度或重新开始。
+
+<p><img src="docs/images/create.png" width="28%" alt="新建原生游戏"> <img src="docs/images/native-update.png" width="28%" alt="更新与存档策略"> <img src="docs/images/director.png" width="28%" alt="作者开放的剧情事件"></p>
+
+*以上为 Chrome 触屏模拟。*
+
+用 HTML、JavaScript 和 CSS 制作游戏，保留可读、可改的源文件。可参考[基础清单](web/qinglan/opengame.json) 声明入口、版本、资源、故事目录和开放的数值。用 [存档接口](web/qinglan/game.js) 让玩家接着昨天的进度继续玩。剧情导演需要游戏本身提供事件和规则。
 
 ```sh
 node server.mjs

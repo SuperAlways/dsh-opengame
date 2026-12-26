@@ -33,7 +33,7 @@ Créez une variante et ajoutez la possibilité de rengainer l’épée et de ram
 
 Sélectionnez **开始试玩** sur l’écran d’accueil. Entraînez-vous quatre fois au débarcadère ou essayez les deux options ci-dessus. La démo comprend aussi six courts chapitres et trois épisodes sous forme de storyboards.
 
-- **Bibliothèque locale.** Importez un fichier HTML, un ZIP, un dossier ou le lien de l’auteur. Le manifeste permet le chargement progressif, la reprise des téléchargements et le jeu hors ligne après téléchargement complet. Sans manifeste lisible, seul le lien est conservé.
+- **Bibliothèque locale.** Importez un fichier HTML, un ZIP, un dossier ou le lien de l’auteur. Le manifeste permet le chargement progressif, la reprise des téléchargements et le jeu hors ligne après téléchargement complet. Pour les autres pages, OpenGame tente de sauvegarder les fichiers statiques accessibles. Vérifiez les mises à jour et gardez chaque version avec ses propres sauvegardes. [Appel aux créateurs](docs/open-game.md) · [OpenGame 0.1 (中文)](docs/protocol.zh-CN.md)
 - **Versions et sauvegardes.** Retrouvez vos conversations par projet, revenez à un point de sauvegarde et exportez séparément le jeu et la partie.
 - **Écrans tactiles.** Avec 手机适配, ajustez les commandes et comparez quatre formats d’écran. L’aperçu signale les boutons trop petits ou masqués.
 - **IA facultative.** DSH en local peut proposer un passage alternatif, une aide compatible ou une adaptation mobile avec [opengame-mobile](skills/opengame-mobile/SKILL.md). Vous validez les changements. Jouer ou modifier à la main ne nécessite aucun modèle.
