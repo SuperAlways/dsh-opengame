@@ -28,7 +28,7 @@ OpenGame 是一个开源 HTML 游戏平台，接入了 [DeepSeek Harness (DSH)](
 | :---: | :---: | :---: |
 | ![继续游戏](docs/images/phone.png) | ![游戏二创](docs/images/remix.png) | ![游玩辅助](docs/images/assist.png) |
 
-*以上为实际运行界面。手机画面来自 Chrome 触屏模拟。*
+*以上为实际运行界面。手机画面来自 Chrome 触屏模拟。另可查看 [iOS 和 Android 系统模拟器截图](docs/guide.zh-CN.md#手机上怎么选)。*
 
 ## 用三种方式过同一座山门
 

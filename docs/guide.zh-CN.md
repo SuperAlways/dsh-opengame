@@ -29,6 +29,10 @@
 
 手机和 Windows 便携版自带《青岚剑录》。普通游玩、手动二创、辅助与剧情事件在本地运行。独立客户端不包含模型服务，使用 DSH 智能试改请按下文启动本机服务。各端的游戏与存档不会自动同步。
 
+| iOS 模拟器 · 首次启动 | Android 模拟器 · 断网重开 |
+| :---: | :---: |
+| <img src="images/ios-start.png" width="310" alt="iOS 首次启动"> | <img src="images/android-reopen.png" width="310" alt="Android 断网重开"> |
+
 ### 从源码构建客户端
 
 在仓库根目录执行。生成目录选择仓库外尚未创建的位置。
