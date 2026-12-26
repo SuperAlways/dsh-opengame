@@ -5,7 +5,7 @@ import { resourceManager } from '@kit.LocalizationKit'
 import { bundledFiles } from './Files'
 
 const origin: string = 'https://opengame.example/'
-const index: string = origin + 'index.html'
+const index: string = origin + 'start.html'
 
 @Entry
 @Component

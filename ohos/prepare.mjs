@@ -5,7 +5,7 @@ import {mime} from '../web/player.js'
 
 const base=fileURLToPath(new URL('../',import.meta.url))
 const [target,sdk]=process.argv.slice(2)
-if(!target||!sdk||!relative(base,resolve(target)).startsWith('..')||existsSync(target))throw Error('Specify an empty project directory outside the repo and the public SDK root')
+if(!target||!sdk||!/^\.\.[\\/]/.test(relative(base,resolve(target)))||existsSync(target))throw Error('Specify an empty project directory outside the repo and the public SDK root')
 function file(name,data){
   const path=join(target,name)
   mkdirSync(dirname(path),{recursive:true})
@@ -31,17 +31,21 @@ file('AppScope/app.json5',{app:{bundleName:'io.github.superalways.opengame',vend
 file('AppScope/resources/base/element/string.json',{string:[{name:'app_name',value:'OpenGame'}]})
 file('AppScope/resources/base/media/book.png',readFileSync(join(base,'web/art/icon512.png')))
 file(source+'module.json5',{module:{name:'entry',type:'entry',mainElement:'EntryAbility',deviceTypes:['default','tablet'],deliveryWithInstall:true,installationFree:false,pages:'$profile:main_pages',
-  abilities:[{name:'EntryAbility',srcEntry:'./ets/entryability/EntryAbility.ets',label:'$string:app_name',icon:'$media:book',exported:true,skills:[{entities:['entity.system.home'],actions:['ohos.want.action.home']}]}],
+  abilities:[{name:'EntryAbility',srcEntry:'./ets/entryability/EntryAbility.ets',label:'$string:app_name',icon:'$media:book',startWindowIcon:'$media:book',startWindowBackground:'$color:surface',exported:true,skills:[{entities:['entity.system.home'],actions:['ohos.want.action.home']}]}],
   requestPermissions:[{name:'ohos.permission.INTERNET'}]}})
+file(resources+'base/element/color.json',{color:[{name:'surface',value:'#F7F9FF'}]})
 file(resources+'base/profile/main_pages.json',{src:['pages/Index']})
 file(source+'ets/entryability/EntryAbility.ets',readFileSync(join(base,'ohos/EntryAbility.ets')))
 file(source+'ets/pages/Index.ets',readFileSync(join(base,'ohos/Index.ets')))
-const list=[]
+// Suppress browser installation, service workers and folder selection inside ArkWeb.
+const shell=readFileSync(join(base,'web/index.html'),'utf8')
+file(resources+'rawfile/web/start.html',shell.replace('<head>','<head><meta name="og-native" content="">'))
+const list=["bundledFiles.set('start.html', 'text/html')"]
 for(const name of readdirSync(join(base,'web'),{recursive:true})){
   const key=name.replaceAll('\\','/')
   const path=join(base,'web',key)
   if(!statSync(path).isFile()||key==='art/logo.png')continue
-  list.push(`bundledFiles.set('${key}', '${mime(key)}')`)
+  list.push(`bundledFiles.set(${JSON.stringify(key)}, ${JSON.stringify(mime(key))})`)
   file(resources+'rawfile/web/'+key,readFileSync(path))
 }
 file(resources+'rawfile/LICENSE',readFileSync(join(base,'LICENSE')))
