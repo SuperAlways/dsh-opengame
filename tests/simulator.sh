@@ -87,11 +87,21 @@ for el in ET.parse(sys.argv[1]).iter():
         subprocess.run(['adb','shell','input','tap',str((l+r)//2),str((t+b)//2)],check=True)
         break
 else:
-    print('No play action in the accessibility tree. Review the captured screen.')
+    # Flutter can expose the WebView as one accessibility node. On the fixed
+    # Pixel 6 test image the first-run play button is centered at (200,798).
+    size=subprocess.check_output(['adb','shell','wm','size'],text=True).strip()
+    if size == 'Physical size: 1080x2400':
+        print('Using the Pixel 6 play position')
+        subprocess.run(['adb','shell','input','tap','200','798'],check=True)
+    else:
+        print('No play action in the accessibility tree. Review the captured screen.')
 PY
   fi
   sleep 8
   adb exec-out screencap -p > "$screens/android-play.png"
+  if cmp -s "$screens/android-home.png" "$screens/android-play.png"; then
+    echo "::warning::No screen change after tapping play. Verify the WebView manually."
+  fi
   adb shell am force-stop "$app"
   adb shell am start -W -n "$app/.MainActivity"
   sleep 12
