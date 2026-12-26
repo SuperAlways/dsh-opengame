@@ -40,7 +40,8 @@ try{
     await action('import')
     await p.fill('#url',base+'example/index.html')
     await action('url')
-    await p.tap('#add')
+    if(changed)await action('acceptUpdate')
+    else await p.tap('#add')
   }
   await p.goto(base)
   await load()
@@ -84,6 +85,7 @@ try{
   await action('exit')
   corrupt=false
   await load()
+  await p.locator('dialog [data-a=detail]').tap()
   await p.locator('dialog [data-a=play]').tap()
   await frame.getByText('上山试剑').tap()
   await frame.getByText('山门试剑 · 新').waitFor()

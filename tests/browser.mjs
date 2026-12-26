@@ -94,6 +94,8 @@ try{
     assert.equal(resources.filter(x=>!x.endsWith('/core.js')).length,0)
     await action('exit')
     await action('detail')
+    await action('versions')
+    await tap(page.locator('dialog [data-a=detail]').last())
     await action('play')
     await awake()
     await step('上山试剑')

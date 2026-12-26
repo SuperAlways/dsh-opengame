@@ -3,6 +3,7 @@ import {uid,record,restore,ticket,newSession,update} from './session.js'
 import {mount,asUrl,mime} from './player.js'
 import {initial,applyAction,proposal,verifyRules} from './qinglan/core.js'
 import {I} from './icons.js'
+import {versionUI,listGames} from './versions.js'
 import {identify} from './installer.js'
 import {inspectLayout,adaptLayout} from './mobile.js'
 
@@ -18,9 +19,9 @@ const current=()=>game(db.current)||db.games.find(g=>ready(g))
 const demo=new URL('qinglan/opengame.json',location.href).href
 const adapted=g=>g?.key==='qinglan'&&g.rules==='maps/gate.json'
 const place=s=>({town:'青石镇',gate:'山门试剑',lost:'试剑未成',summit:'云开见山',cave:'幽篁洞',lantern:'灯河之约'}[s?.place]||'渡口春深')
-const subtitle=g=>`${esc(g.version)} · ${g.id.slice(0,6)}`
+const subtitle=g=>`${g.edition&&!g.protocolVersion&&!g.base?'第 '+g.edition+' 版 · ':''}${esc(g.version)} · ${g.id.slice(0,6)}`
 const meta=g=>adapted(g)?`${place(session(g).state)} · ${esc(session(g).state?.month||3)} 月`:'本机游戏'
-const status=g=>g.link||missing(g).length?'<span class="badge partial">未下载完全</span>':'<span class="badge">已下载完全</span>'
+const status=g=>g.format==='html'?'<span class="badge">已缓存静态文件</span>':g.link||missing(g).length?'<span class="badge partial">未下载完全</span>':'<span class="badge">已下载完全</span>'
 const modal=$('dialog')
 const covers=new Map(),stories=new Map()
 const source=g=>g.source.startsWith('local/')?'本机导入':new URL(g.source).hostname
@@ -54,6 +55,7 @@ function show(title,content,wide=false){
 const brand=`<div class="brand"><img src="art/icon.png" alt=""><div>OpenGame<small class="desktop">基于 DSH 构建</small><small class="mobile">基于 DSH Go 和 DSH 构建</small></div></div>`
 const tabs=[['home','首页','game'],['library','游戏库','book'],['studio','创作台','code'],['downloads','下载管理','download'],['history','修改记录','clock'],['settings','设置','settings']]
 const nav=(i,phone=false)=>btn(phone&&i===3?'下载':tabs[i][1],tabs[i][0],tabs[i][0]===view?'on':'',tabs[i][2])
+const versions=versionUI({$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log})
 const unique=()=>[...new Map(db.games.filter(g=>!g.link).map(g=>[g.family,g])).values()]
 function projects(){
   const chats=db.chats.filter(t=>game(t.game))
@@ -67,7 +69,7 @@ function grid(games,addMore=true){
   return `<div class="grid">${games.map(g=>{
     const {n,f}=counts(g)
     return `<button class="tile" data-a="detail" data-id="${g.id}"><div><img src="${cover(g)}" alt="">${status(g)}</div>
-      <span><b>${esc(g.title)}</b><small>${subtitle(g)}${n||f?`　小说 ${n} 章 · 影视 ${f} 集`:''}</small></span></button>`
+      <span><b>${esc(g.title)}${db.watch?.[g.family]?.found?' · 有变化':''}</b><small>${subtitle(g)}${n||f?`　小说 ${n} 章 · 影视 ${f} 集`:''}</small></span></button>`
   }).join('')}${addMore?btn('导入游戏','import','add','plus'):''}</div>`
 }
 const heading=(title,extra='')=>`<div class="heading"><h2>${esc(title)}</h2>${extra}</div>`
@@ -86,7 +88,7 @@ function home(){
     <button class="choice" data-a="edit"><b>${I('layers')}游戏二创</b><small class="desktop">新增玩法、改写主线、设计支线</small><small class="mobile">加玩法、写剧情</small></button>
     <button class="choice world" data-a="world"><b>${I('settings')}游玩辅助</b><small>数值修改器 · 剧情导演</small></button>
     <form class="wish">${I('chat',17)}<input id="wish" maxlength="600" placeholder="想在《${esc(g?.title||'青岚剑录')}》里做什么？" required>${btn('','wish','primary','upArrow')}</form></section></div>
-    ${heading(`我的游戏　${db.games.length}`,btn('全部','library','muted','right'))}${grid(db.games.slice(0,4))}
+    ${heading(`我的游戏　${listGames().length}`,btn('全部','library','muted','right'))}${grid(listGames().slice(0,4))}
     ${heading('继续创作',btn('新建游戏','new','soft','plus'))}${work()}`
 }
 function work(){
@@ -111,7 +113,7 @@ function render(){
     ${btn('项目','projects','mobile project-label soft','folder')}${btn('','search','mobile','search')}${btn('','import','mobile primary','plus')}
     <button class="desktop search" data-a="search">${I('search')}搜索游戏<small>Ctrl K</small></button>${btn('导入游戏','import','desktop primary','plus')}</div></div>
     ${view==='home'?home():heading(tabs.find(t=>t[0]===view)[1])+({
-      library:()=>grid(db.games),downloads:()=>`<div class="stack">${downloads()}</div>`,history:changes,
+      library:()=>grid(listGames()),downloads:()=>`<div class="stack">${downloads()}</div>`,history:changes,
       studio:()=>work()+heading('项目',btn('新建游戏','new','soft','plus'))+`<div class="stack">${projects()}</div>`,
       settings:()=>`<div class="stack"><div class="panel"><h3>OpenGame · 本机存储</h3><p>游戏包、项目与存档保存在当前浏览器和站点。清除站点数据会移除这些内容。请先导出重要版本与存档。</p><div class="row">${btn('申请持久存储','persist','soft')}${btn('清理未引用文件','clean','soft')}${btn('体验青岚剑录','example','soft')}</div></div>
         <div class="panel"><h3>DSH · ${onlineAgent?'本机接入已开启':'未连接'}</h3><p>${onlineAgent?'仅点选 DSH 后发送愿望、相关游戏规则或人物状态。模型调用可能计费。':'可使用本机编辑器和辅助工具。在 PC 启用 DSH 接入后，可让模型检索并提交方案。'}</p></div>
@@ -132,13 +134,13 @@ async function prepare(g){
     }catch{issues.set(g.id,'故事目录无法读取')}
   }
 }
-async function install(pkg){
-  const g=await add(pkg)
+async function install(pkg,activate=true){
+  if(pkg.remote)await loader(pkg).load('start')
+  const g=await add(pkg,activate)
   if(g.remote){
-    await loader(g).load('start')
     if(!g.paused)resume(g)
   }
-  if(!g.link)db.current=g.id
+  if(activate&&!g.link)db.current=g.id
   await save()
   await prepare(g)
   render()
@@ -161,7 +163,7 @@ function importBox(){
   show('导入游戏',`<label>粘贴作者的游戏链接<input id="url" type="url" placeholder="https://…/index.html"></label>${btn('读取链接','url','primary','download')}
     <div class="row"><label class="file">选择 HTML 或 ZIP<input id="file" type="file" accept=".htm,.html,.zip"></label>
     <label class="file">选择文件夹<input type="file" id="folder" multiple webkitdirectory></label></div>
-    <small>请只导入可信作品。资源清单需要允许跨域读取。没有清单的链接只保存网址。</small>
+    <small>支持公开的 HTML、ZIP 和 OpenGame 清单。只导入可信作品。无法跨域读取时可选择本机文件。</small>
     ${btn('体验青岚剑录','example','soft','game')}`)
   if(document.querySelector('meta[name="og-native"]'))$('#folder').parentElement.hidden=true
   for(const el of ['#file','#folder'])$(el).onchange=guard(async e=>{
@@ -181,7 +183,8 @@ function detail(g){
     <div class="panel"><b>${meta(g)}</b><small>自动保存 · ${date(s.updated)}</small><div class="row">${btn('存档与回退','saves','soft','clock',g.id)}${btn('设为首页','select','','',g.id)}</div></div>`:''}
     <div class="row">${btn('导出 ZIP','export','soft','download',g.id)}${btn('导出存档','backup','','',g.id)}
     <label class="file">恢复存档<input type="file" id="backup" accept=".json"></label></div>`}
-    <div class="row">${btn('下载管理','downloads','','download')}${g.remote?btn('检查新版','check','','reload',g.id):''}${btn('移出游戏库','remove','danger','',g.id)}</div>`)
+    ${versions.info(g)}
+    <div class="row">${btn('下载管理','downloads','','download')}${btn('移出游戏库','remove','danger','',g.id)}</div>`)
   if($('#backup'))$('#backup').onchange=guard(async e=>{
     const file=e.target.files[0]
     if(!file||file.size>1000000)throw Error('存档过大')
@@ -223,7 +226,7 @@ function leave(){
 async function start(g,trial=false){
   modal.close()
   dispose?.()
-  if(!trial){db.current=g.id;await save()}
+  const previous=db.current
   const s=session(g)
   const identity=uid()
   playing={g,trial,identity}
@@ -239,8 +242,8 @@ async function start(g,trial=false){
       await save()
     },()=>actions.exit(),notify)
     if(playing?.identity!==identity)stop()
-    else dispose=stop
-  }catch(e){leave();throw e}
+    else {dispose=stop;if(!trial){db.current=g.id;await save()}}
+  }catch(e){if(!trial)db.current=previous;leave();throw e}
 }
 async function refresh(g){
   await save()
@@ -432,8 +435,10 @@ async function adjust(action,title){
 
 
 function confirmImport(g){
+  if(versions.reimport(g))return
   show('确认导入',`<h3>${esc(g.title)}</h3><small>${esc(source(g))} · ${subtitle(g)}</small>
-    <p>${g.link?'无法读取同目录的 opengame.json。可以仅保存网址。':`${g.files.length} 个文件，共 ${size(bytes(g))}。启动文件就绪后可立即游玩，剩余内容在后台下载。`}</p>
+    ${g.format==='html'?'<small>将保存已识别的静态资源。运行时动态请求和在线服务可能无法使用。</small>':''}
+    <p>${g.link?'仅可保存网址 · '+esc(g.reason||'无法读取游戏文件'):`${g.files.length} 个文件，共 ${size(bytes(g))}。启动文件就绪后可立即游玩，剩余内容在后台下载。`}</p>
     <button id="add" class="primary">${g.link?'保存链接':'导入到本机'}</button>`)
   $('#add').onclick=guard(async()=>{
     notify('正在导入…')
@@ -464,7 +469,7 @@ const actions={
   close:()=>modal.close(),
   import:importBox,
   url:async()=>{const u=$('#url').value.trim();notify('读取清单中…');confirmImport(await urlPackage(u))},
-  check:async id=>confirmImport(await urlPackage(game(id).source)),
+  ...versions.actions,
   example:async()=>{notify('准备启动文件…');await start(await install(await urlPackage(demo)))},
   search:()=>{
     show('搜索游戏',`<input id="query" placeholder="输入游戏名称或版本"><div id="matches">${grid(db.games,false)}</div>`)
@@ -614,6 +619,7 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('asset',()=>{if(view==='downloads'||(view==='home'&&!$('#wish')?.value&&document.activeElement!==$('#wish')))render()})
 document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)guard(versions.daily)()
   if(document.hidden&&playing&&adapted(playing.g)){
     background=playing
     dispose?.()
@@ -632,6 +638,7 @@ const init=async()=>{
   await Promise.all(db.games.map(prepare))
   render()
   for(const g of db.games)if(!g.paused)resume(g)
+  guard(versions.daily)()
   if(!document.querySelector('meta[name="og-native"]')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify('离线启动尚未就绪'))
   if(['127.0.0.1','localhost'].includes(location.hostname)){
     try{onlineAgent=(await (await fetch('./api/status')).json()).enabled}catch{}
