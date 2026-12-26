@@ -37,25 +37,25 @@ write('pubspec.yaml',`name: opengame
 publish_to: none
 version: 0.0.6+6
 environment:
-sdk: '>=3.8.0 <4.0.0'
+  sdk: '>=3.8.0 <4.0.0'
 dependencies:
-flutter:
-  sdk: flutter
-webview_flutter: ^4.13.0
-${oh?'file_picker: ^13.1.0':'webview_flutter_android: ^4.10.0\n  file_picker: 10.3.10'}
+  flutter:
+    sdk: flutter
+  webview_flutter: ^4.13.0
+  ${oh?'file_picker: ^13.1.0':'webview_flutter_android: ^4.10.0\n  file_picker: 10.3.10'}
 dev_dependencies:
-flutter_lints: ^5.0.0
-flutter_launcher_icons: ^0.14.4
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 flutter:
-uses-material-design: true
-assets:
-  - LICENSE
+  uses-material-design: true
+  assets:
+    - LICENSE
 ${[...folders].map(folder=>'    - '+folder).join('\n')}
 flutter_launcher_icons:
-android: ${platform==='android'}
-ios: ${platform==='ios'}
-image_path: web/art/icon512.png
-remove_alpha_ios: true
+  android: ${platform==='android'}
+  ios: ${platform==='ios'}
+  image_path: web/art/icon512.png
+  remove_alpha_ios: true
 `)
 if(platform==='android'){
   const manifest='android/app/src/main/AndroidManifest.xml'
@@ -75,15 +75,15 @@ if(platform==='android'){
   change('ios/Runner.xcodeproj/project.pbxproj',/IPHONEOS_DEPLOYMENT_TARGET = [\d.]+;/g,'IPHONEOS_DEPLOYMENT_TARGET = 15.0;')
 }else{
   write('pubspec_overrides.yaml',`dependency_overrides:
-webview_flutter:
-  git:
-    url: https://atomgit.com/oh-flutter/flutter_packages.git
-    path: packages/webview_flutter/webview_flutter
-    ref: webview_flutter-v4.13.1-ohos-1.0.2
-file_picker:
-  git:
-    url: https://atomgit.com/oh-flutter/file_picker.git
-    ref: 13.1.0-ohos.2
+  webview_flutter:
+    git:
+      url: https://atomgit.com/oh-flutter/flutter_packages.git
+      path: packages/webview_flutter/webview_flutter
+      ref: webview_flutter-v4.13.1-ohos-1.0.2
+  file_picker:
+    git:
+      url: https://atomgit.com/oh-flutter/file_picker.git
+      ref: 13.1.0-ohos.2
 `)
   const module='ohos/entry/src/main/module.json5'
   if(!readFileSync(join(dir,module),'utf8').includes('ohos.permission.INTERNET')){
