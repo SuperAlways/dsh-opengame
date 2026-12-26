@@ -86,10 +86,15 @@ const staged=new WeakMap()
 async function readVersion(pkg,path){
   return staged.get(pkg)?.[path]||loader(pkg).need(path)
 }
+async function stage(pkg,files){
+  for(const f of pkg.files)if(files[f.path]&&!have.has(f.sha256)){
+    await storage.put(f.sha256,await checkBlob(f,files[f.path]))
+  }
+}
 async function persistPackage(pkg){
   const files=staged.get(pkg)
   if(files){
-    for(const f of pkg.files)if(!have.has(f.sha256))await storage.put(f.sha256,files[f.path])
+    await stage(pkg,files)
     staged.delete(pkg)
   }
 }
@@ -219,4 +224,4 @@ async function clean(){
   return unused.length
 }
 
-export { readVersion, persistPackage, library, save, bytes, missing, ready, loader, resume, pause, jobs, issues, urlPackage, unpack, session, add, fork, bundle, clean }
+export { stage, readVersion, persistPackage, library, save, bytes, missing, ready, loader, resume, pause, jobs, issues, urlPackage, unpack, session, add, fork, bundle, clean }

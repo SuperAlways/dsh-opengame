@@ -4,7 +4,9 @@ import {mount,asUrl,mime} from './player.js'
 import {initial,applyAction,proposal,verifyRules} from './qinglan/core.js'
 import {I} from './icons.js'
 import {versionUI,listGames} from './versions.js'
-import {identify} from './installer.js'
+import {digest} from './installer.js'
+import {manifest} from './protocol.js'
+import {studioUI} from './studio-ui.js'
 import {inspectLayout,adaptLayout} from './mobile.js'
 
 
@@ -24,6 +26,7 @@ const meta=g=>adapted(g)?`${place(session(g).state)} · ${esc(session(g).state?.
 const status=g=>g.format==='html'?'<span class="badge">已缓存静态文件</span>':g.link||missing(g).length?'<span class="badge partial">未下载完全</span>':'<span class="badge">已下载完全</span>'
 const modal=$('dialog')
 const covers=new Map(),stories=new Map()
+const contentId=g=>digest(JSON.stringify(manifest(g)))
 const source=g=>g.source.startsWith('local/')?'本机导入':new URL(g.source).hostname
 const cover=g=>covers.get(g?.id)||(g?.source===demo||!g?'art/harbor.jpg':'art/icon.png')
 const story=g=>stories.get(g?.id)
@@ -55,7 +58,9 @@ function show(title,content,wide=false){
 const brand=`<div class="brand"><img src="art/icon.png" alt=""><div>OpenGame<small class="desktop">基于 DSH 构建</small><small class="mobile">基于 DSH Go 和 DSH 构建</small></div></div>`
 const tabs=[['home','首页','game'],['library','游戏库','book'],['studio','创作台','code'],['downloads','下载管理','download'],['history','修改记录','clock'],['settings','设置','settings']]
 const nav=(i,phone=false)=>btn(phone&&i===3?'下载':tabs[i][1],tabs[i][0],tabs[i][0]===view?'on':'',tabs[i][2])
-const versions=versionUI({$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log})
+const agent=()=>onlineAgent
+const studio=studioUI({$,btn,esc,show,guard,agent,call,notify,install,editor,game,detail,createCopy,remember,log,refresh})
+const versions=versionUI({agent,call,$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log})
 const unique=()=>[...new Map(db.games.filter(g=>!g.link).map(g=>[g.family,g])).values()]
 function projects(){
   const chats=db.chats.filter(t=>game(t.game))
@@ -189,8 +194,8 @@ function detail(g){
     const file=e.target.files[0]
     if(!file||file.size>1000000)throw Error('存档过大')
     const data=JSON.parse(await file.text())
-    if(data.id!==g.id||!data.save||typeof data.save.storage!=='object')throw Error('请导入此版本的存档')
-    restore(s,data.save)
+    if((data.id!==g.id&&data.contentId!==await contentId(g))||!data.save||!data.save.storage||typeof data.save.storage!=='object')throw Error('请导入此版本的存档')
+    restore(s,newSession(data.save))
     log(g,'从文件恢复存档','world')
     await save()
     detail(g)
@@ -288,13 +293,13 @@ const modelInput=wish=>`<textarea id="prompt" placeholder="描述你想要的变
 let context
 function edit(g,wish=''){
   if(db.draft)return preview()
-  context={g,kind:'edit',token:ticket(session(g))}
+  context={g,kind:'edit',wish,token:ticket(session(g))}
   show('游戏二创',`<p>${esc(g.title)} · ${subtitle(g)}　修改副本，试玩后再决定是否保留。</p>
     ${openChat(g)}${adapted(g)?`${modelInput(wish)}
     <div class="panel stack"><h3>新增山门过关路线</h3><label>选项<input id="label" maxlength="16" value="收剑取灯"></label>
     <label>过关结果<textarea id="result" maxlength="240">你收剑拾起纸灯。赤霄让开石阶，山门缓缓开启。</textarea></label>
     ${btn('生成试玩副本','branch','primary','layers')}</div>`:'<small>此作品可通过文件编辑器二创。请确认你有权修改。</small>'}
-    ${btn('手机适配','mobileEdit','soft','phone',g.id)}${btn('编辑工程文件','code','soft','code',g.id)}`)
+    ${studio.controls(g)}${btn('手机适配','mobileEdit','soft','phone',g.id)}${btn('编辑工程文件','code','soft','code',g.id)}`)
 }
 async function mobileEdit(g){
   const raw=await (await loader(g).need(g.entry)).text()
@@ -360,18 +365,29 @@ async function checkScreen(){
   $('#variant').onchange=guard(launch)
   await launch()
 }
-async function editor(g){
+async function editor(g,wish=''){
   const files=g.files.filter(f=>/\.(html?|m?js|json|css|txt|md)$/i.test(f.path)&&f.size<=1024*1024)
-  const file=async()=>{$('#content').value=await (await loader(g).need($('#path').value)).text()}
+  const file=async()=>{
+    const path=$('#path').value,area=$('#content')
+    area.value=''
+    area.disabled=true
+    const text=await (await loader(g).need(path)).text()
+    if(area.isConnected&&$('#path').value===path){area.value=text;area.disabled=false}
+  }
   show('工程文件',`<select id="path" aria-label="选择文件">${files.map(f=>`<option>${esc(f.path)}</option>`).join('')}</select>
-    <textarea class="code" spellcheck="false" id="content"></textarea><small>单次编辑一个文本文件，最大 1 MB。切换文件前请先生成副本。</small>${btn('生成试玩副本','copy','primary','play',g.id)}`,true)
+    <textarea class="code" spellcheck="false" id="content"></textarea><small>单次编辑一个文本文件，最大 1 MB。切换文件前请先生成副本。</small>${btn('生成试玩副本','copy','primary','play',g.id)}${studio.controls(g)}${studio.assistant(g,wish)}`,true)
   $('#path').onchange=guard(file)
-  if(files.length)await file()
+  if(files.length){
+    if(files.some(f=>f.path===g.entry))$('#path').value=g.entry
+    await file()
+    studio.listen(g)
+  }
 }
 async function createCopy(g,path,text,title,report){
   if(db.draft)throw Error('请先处理已有副本')
   const old=await (await loader(g).need(path)).text()
   if(old===text)throw Error('内容没有变化')
+  if(new Blob([text]).size>1024*1024)throw Error('单个文本文件不能超过 1 MiB')
   if(path.endsWith('.json'))JSON.parse(text)
   if(adapted(g)&&path===g.rules)report=verifyRules(JSON.parse(text))
   const pkg=await fork(g,path,text)
@@ -397,10 +413,11 @@ function preview(){
     <div class="row">${btn('手机试屏','checkScreen','soft','phone')}${btn('开始试玩','trial','primary','play')}${d.tried?btn('保留新版本','keep','soft','layers'):''}${btn('放弃副本','discard','danger')}</div>`)
 }
 function world(g,wish=''){
-  if(!adapted(g)&&g.modifiers?.length){
+  if(!adapted(g)&&(g.modifiers?.length||g.director?.events.length)){
     const s=session(g)
     context={g,kind:'world',token:ticket(s)}
-    show('数值修改器',g.modifiers.map(({label,key,min,max},i)=>`<label>${esc(label)} · ${min} 至 ${max}<input type="number" id="value${i}" min="${min}" max="${max}" value="${esc(s.state?.[key]??min)}"></label>${btn('应用 '+label,'modifier','soft','',i)}`).join('')+'<small>此游戏只开放数值调整。每次修改前自动保存。</small>'+btn('存档与回退','saves','soft','clock',g.id))
+    show('游玩辅助',studio.events(g,wish)+g.modifiers.map(({label,key,min,max},i)=>`<label>${esc(label)} · ${min} 至 ${max}<input type="number" id="value${i}" min="${min}" max="${max}" value="${esc(s.state?.[key]??min)}"></label>${btn('应用 '+label,'modifier','soft','',i)}`).join('')+'<small>每次修改前自动保存。</small>'+btn('存档与回退','saves','soft','clock',g.id))
+    studio.direct(g,context.token)
     return
   }
   if(!adapted(g))return show('游玩辅助','<p>这款游戏没有开放可调整的数值或剧情事件。你可以通过游戏二创编辑自己的副本。</p>'+btn('游戏二创','edit','soft','layers',g.id))
@@ -446,6 +463,12 @@ function confirmImport(g){
     catch(e){issues.set(g.id,e.message);render();throw e}
   })
 }
+async function call(body){
+  const r=await fetch('./api/wish',{method:'POST',headers:{'Content-Type':'application/json','X-OpenGame':'1'},body:JSON.stringify(body)})
+  const result=await r.json()
+  if(!r.ok)throw Error(result.error)
+  return result
+}
 async function ask(){
   const {g,kind,token}=context,original=context
   const wish=$('#prompt').value.trim()
@@ -453,9 +476,7 @@ async function ask(){
   const s=session(g),v=s.state||initial()
   notify('DSH 正在检索，完成后会请你确认…')
   const body={wish,kind,game:kind==='mobile'?{stats:original.stats}:kind==='edit'?{rules:await rules(g)}:{month:v.month,likes:v.likes,invite:v.invite,place:v.place}}
-  const r=await fetch('./api/wish',{method:'POST',headers:{'Content-Type':'application/json','X-OpenGame':'1'},body:JSON.stringify(body)})
-  const result=await r.json()
-  if(!r.ok)throw Error(result.error)
+  const result=await call(body)
   if(context!==original||!modal.open||ticket(s)!==token||!$('#prompt')||$('#prompt').value.trim()!==wish)throw Error('场景已切换，未应用迟到的操作')
   if(kind==='mobile')return mobileCopy(result.candidate,wish)
   if(kind==='edit')return branch(g,result.candidate,wish)
@@ -476,22 +497,8 @@ const actions={
     $('#query').oninput=e=>{$('#matches').innerHTML=grid(db.games.filter(g=>(g.title+g.version).toLowerCase().includes(e.target.value.toLowerCase())),false)}
     $('#query').focus()
   },
-  new:async()=>{
-    const title='新游戏 '+(db.games.length+1)
-    const file=new File([`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>${title}</title>
-<style>body{background:#142441;color:white;text-align:center;padding-top:22vh}button{padding:20px;border-radius:14px;font-size:20px}</style>
-<h1>星光收集者</h1><button>点亮星星</button><p></p>
-<script>
-let n=Number(localStorage.getItem('score')||0)
-window.OpenGame?.ready.then(({state})=>{n=state?.score??n;score()})
-const score=()=>document.querySelector('p').textContent='已收集 '+n+' 颗星'
-document.querySelector('button').onclick=()=>{localStorage.setItem('score',++n);window.OpenGame?.save({score:n});score()}
-score()
-</script>`],title+'.html')
-    const original=await unpack([file])
-    const g=await install(await identify({...original,id:'stars',modifiers:[{key:'score',label:'星星',min:0,max:1000}]},original.source))
-    return editor(g)
-  },
+  ...studio.actions,
+  event:id=>studio.applyEvent(context,id),
   detail:id=>detail(game(id)),projects:()=>show('项目与对话',projects()),
   project:id=>{
     const g=game(id)
@@ -506,7 +513,7 @@ score()
   watch:async id=>media(await selected(id),'episodes'),
   media:id=>{const [k,t,i]=id.split('|');return media(game(k),t,+i)},
   export:async id=>{const g=game(id);notify('正在补齐文件并打包…');await download(await bundle(g),g.title+'.zip');notify('已生成 ZIP')},
-  backup:async id=>{const g=game(id);await download(new Blob([JSON.stringify({id,save:newSession(session(g))})],{type:'application/json'}),g.title+'-存档.json')},
+  backup:async id=>{const g=game(id);await download(new Blob([JSON.stringify({id,contentId:await contentId(g),save:newSession(session(g))})],{type:'application/json'}),g.title+'-存档.json')},
   remove:async id=>{
     const g=game(id)
     if(db.draft?.base===id)throw Error('请先处理该作品的副本')
@@ -541,7 +548,7 @@ score()
     $('#editWish').onclick=()=>edit(g,wish)
     $('#worldWish').onclick=()=>world(g,wish)
   },
-  code:id=>editor(game(id)),
+  code:id=>editor(game(id),context?.wish),
   mobileEdit:id=>mobileEdit(game(id)),
   adapt:()=>mobileCopy({target:+$('#target').value,mode:$('#layout').value}),
   checkScreen,backPreview:()=>{endAudit();preview()},

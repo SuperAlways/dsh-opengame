@@ -23,10 +23,10 @@ function textDiff(a,b){
   const lines=(set,prefix)=>set.slice(start,Math.min(set.length-end,start+60)).map(t=>prefix+' '+t.slice(0,320)).join('\n')
   return `从第 ${start+1} 行起 · 各显示至多 60 行，每行 320 字\n${lines(left,'−')}\n${lines(right,'+')}`
 }
-function versionUI({$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log}){
+function versionUI({agent,call,$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log}){
   db.watch??={}
-  let review,checking=false
-  $('dialog').addEventListener('close',()=>{if(!$('dialog').open)review=null})
+  let review,checking=false,selection
+  $('dialog').addEventListener('close',()=>{if(!$('dialog').open){review=null;selection=null}})
   const watchers=g=>db.watch[g.family]??={}
   const info=g=>{
     if(g.link)return btn('重试下载','check','soft','reload',g.id)
@@ -62,17 +62,18 @@ function versionUI({$,show,btn,esc,game,size,date,detail,notify,install,subtitle
         (paths.length>100?'<small>仅展示前 100 项</small>':'')+'</details>'
     }).join('')
     const eligible=!pending&&rule.action!=='restart'&&hasData(session(a))&&!hasData(session(b))
-    const reason=hasData(session(b))?'目标已有进度，保留原档。':!hasData(session(a))?'来源没有可复制的进度。':''
+    const reason=pending?'':hasData(session(b))?'目标已有进度，保留原档。':!hasData(session(a))?'来源没有可复制的进度。':''
     show(pending?'发现新版本':'版本比较',`<section class="panel version-box">
       <h3>${esc(b.title)}</h3><div class="versions-pair">${subtitle(a)} → ${subtitle(b)}</div>
       ${a.version===b.version&&b.protocolVersion?'<small>作者版本号相同，清单或内容发生变化</small>':''}
       ${b.release?.notes?`<b>作者说明</b><p class="notes">${esc(b.release.notes)}</p>`:''}
       <b>旧档 · ${saveLabels[rule.action]}</b>
+      ${pending&&missing(a).length?'<small>旧版尚未下载完全，作者若移除旧资源，可能无法再补齐。请先备份可用内容。</small>':''}
       <small>${pending?'保留旧版和存档，下载不会切换正在玩的版本。':reason}</small></section>
-      <div class="row">${pending?btn(b.remote?'下载并保留两版 · '+size(total):'保留两版','acceptUpdate','primary','download'):
+      <div class="row">${pending?btn(b.remote&&total?'下载并保留两版 · '+size(total):'保留两版','acceptUpdate','primary','download'):
         (eligible?btn(rule.action==='unknown'?'试读旧档副本':rule.action==='migrate'?'转换旧档副本':'复制旧档继续','carry','primary','clock'):'')+
         btn('查看目标版本','detail','soft','',b.id)}</div>
-      <div class="panel version-box">${files}<div id="difference"></div></div>
+      <div class="panel version-box">${Object.values(diff).some(paths=>paths.length)?files:'<small>游戏文件未变，版本清单不同。</small>'}<div id="difference"></div></div>
       ${pending?btn('稍后再说','close','soft'):btn('返回版本列表','versions','soft','',a.id)}`)
   }
   async function check(id){
@@ -116,20 +117,31 @@ function versionUI({$,show,btn,esc,game,size,date,detail,notify,install,subtitle
     }
     const [x,y]=await Promise.all([a,b].map(async pkg=>(await readVersion(pkg,path)).text()))
     if(current!==review||!$('#difference'))return
-    $('#difference').innerHTML=`<b>${esc(path)}</b><pre>${esc(textDiff(x,y))}</pre>`
+    const diff=textDiff(x,y)
+    selection={path,diff:diff.slice(0,10000)}
+    $('#difference').innerHTML=`<b>${esc(path)}</b><pre>${esc(diff)}</pre>${agent()?
+      '<small>把可见文件名和差异的前 10000 字发送给模型。解读仅供参考。</small>'+btn('请 DSH 解读差异','explain','soft','chat')+'<p id="explanation"></p>':''}`
     $('#difference').scrollIntoView({block:'nearest'})
+  }
+  async function explain(){
+    const box=$('#explanation')
+    box.textContent='正在分析所选片段…'
+    const result=await call({kind:'diff',wish:'请概括这个文件的变化及可能的玩法影响',game:selection})
+    if(box.isConnected)box.textContent='DSH 解读 · '+result.summary
   }
   async function acceptUpdate(){
     const {a,b,pending}=review
     if(!pending||upstream(a)?.id!==a.id)throw Error('来源已改变，请重新检查')
     b.previousId=a.id
     notify('正在校验新版…')
+    const panel=$('#warning')
     const target=await install(b,false)
     const w=watchers(a)
     w.found=false
     w.message='已保留新版 · '+date(Date.now())
     await save()
-    compare(a,target)
+    if($('dialog').open&&panel===$('#warning'))compare(a,target)
+    else if(!$('dialog').open)notify('新版已加入游戏库，未切换版本')
   }
   function carry(){
     const {a,b}=review
@@ -182,7 +194,8 @@ function versionUI({$,show,btn,esc,game,size,date,detail,notify,install,subtitle
           }
         }catch{w.message='检查未完成，可手动重试'}
         await save()
-        if(w.enabled&&w.found)notify(`${a.title} · ${w.message}`)
+        if(!$('dialog').open)render()
+        if(w.enabled&&w.found&&!$('dialog').open)notify(`${a.title} · ${w.message}`)
       }
     }finally{checking=false}
   }
@@ -199,7 +212,7 @@ function versionUI({$,show,btn,esc,game,size,date,detail,notify,install,subtitle
     }
     return true
   }
-  return {info,daily,reimport,actions:{versions,check,compareText,acceptUpdate,carry,confirmCarry,subscribe:watch,
+  return {info,daily,reimport,actions:{versions,check,explain,compareText,acceptUpdate,carry,confirmCarry,subscribe:watch,
     compare(pair){const [x,y]=pair.split('|');compare(game(x),game(y))}}}
 }
 

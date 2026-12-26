@@ -98,4 +98,4 @@ class Download {
   }
 }
 
-export { digest, pathOf, indexPackage, identify, locate, fileUrl, checkBlob, Download, LIMIT }
+export { validate, digest, pathOf, indexPackage, identify, locate, fileUrl, checkBlob, Download, LIMIT }

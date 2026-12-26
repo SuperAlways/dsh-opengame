@@ -24,7 +24,7 @@ function startServer(port=45321){
         const chunks=[]
         let size=0
         for await(const chunk of req){
-          if((size+=chunk.length)>24000)return respond(413,{error:'请求太长'})
+          if((size+=chunk.length)>128000)return respond(413,{error:'请求太长'})
           chunks.push(chunk)
         }
         if(running)return respond(429,{error:'另一个任务正在进行'})
