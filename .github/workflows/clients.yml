@@ -29,7 +29,7 @@ jobs:
         if: matrix.platform == 'android'
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -43,7 +43,10 @@ jobs:
         if: matrix.platform == 'android'
         run: |
           cd "$RUNNER_TEMP/app"
+          flutter config --jdk-dir="$JAVA_HOME"
+          java -version
           flutter build apk --release --target-platform android-arm64
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/OpenGame-arm64.apk"
       - name: Package unsigned iOS app
         if: matrix.platform == 'ios'

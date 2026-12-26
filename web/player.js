@@ -23,6 +23,10 @@ function bridge(base,storage64,auditing){
     requests.set(++n,{resolve,reject})
     ch.port1.postMessage({type,payload,id:n})
   })
+  const reportSize=()=>call('viewport',{width:innerWidth,height:innerHeight})
+  addEventListener('resize',reportSize)
+  addEventListener('load',reportSize)
+  reportSize()
   if(auditing){
     let timer
     function measure(){
@@ -130,7 +134,18 @@ async function mount(container,pkg,load,session,commit,pause,report,audit){
       try{
         let value
         if(type==='init')value={state:session.state,boost:session.boost,version:pkg.version}
-        else if(type==='read'){
+        else if(type==='viewport'){
+          // Certain isolated Chrome frames report a viewport divided by DPR.
+          // Resize only when both axes match that discrepancy. Never scale healthy frames.
+          const ratio=window.devicePixelRatio
+          const matches=k=>Math.abs(iframe.clientWidth-k*payload.width)<=Math.max(2,k)
+            && Math.abs(iframe.clientHeight-k*payload.height)<=Math.max(2,k)
+          if(ratio>1.05&&ratio<=5&&payload.width>50&&payload.height>50&&matches(ratio)){
+            iframe.style.width=iframe.style.height=ratio*100+'%'
+          }else if(iframe.style.width&&matches(1)){
+            iframe.style.width=iframe.style.height=''
+          }
+        }else if(type==='read'){
           const blob=await load(payload)
           value=blob.slice(0,blob.size,mime(payload))
         }else if(type==='save')await commit({state:JSON.parse(JSON.stringify(payload.state)),boost:payload.boost})
