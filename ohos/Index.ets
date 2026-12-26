@@ -21,17 +21,25 @@ struct Index {
     const result = new WebResourceResponse()
     const manager: resourceManager.ResourceManager | undefined = this.getUIContext().getHostContext()?.resourceManager
     if (!type || !manager) {
+      result.setResponseMimeType('text/plain')
       result.setResponseCode(404)
       result.setReasonMessage('Not Found')
       result.setResponseData('')
       return result
     }
-    const data = manager.getRawFileContentSync('web/' + file)
-    result.setResponseData(data.buffer as ArrayBuffer)
-    result.setResponseMimeType(type)
-    result.setResponseEncoding('utf-8')
-    result.setResponseCode(200)
-    result.setReasonMessage('OK')
+    try {
+      const data = manager.getRawFileContentSync('web/' + file)
+      result.setResponseData(data.buffer as ArrayBuffer)
+      result.setResponseMimeType(type)
+      result.setResponseEncoding('utf-8')
+      result.setResponseCode(200)
+      result.setReasonMessage('OK')
+    } catch (_) {
+      result.setResponseMimeType('text/plain')
+      result.setResponseCode(500)
+      result.setReasonMessage('Resource Error')
+      result.setResponseData('OpenGame 无法读取游戏文件。')
+    }
     return result
   }
 
@@ -64,7 +72,8 @@ struct Index {
         .javaScriptAccess(true)
         .domStorageAccess(true)
         .fileAccess(false)
-        .onInterceptRequest(event => event ? this.local(event.request.getRequestUrl()) : null)
+        // ArkWeb documents null as pass-through, despite the non-null callback type in API 26.
+        .onInterceptRequest(event => this.local(event?.request.getRequestUrl() ?? '')!)
         .onLoadIntercept(event => {
           if (!event || !event.data.isMainFrame()) {
             return false
