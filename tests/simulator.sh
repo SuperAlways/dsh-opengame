@@ -37,14 +37,26 @@ android)
   flutter config --jdk-dir="$JAVA_HOME"
   avd='system-images;android-35;google_apis;x86_64'
   sdkmanager --install emulator "$avd" > "$RUNNER_TEMP/sdk.log" || { tail -20 "$RUNNER_TEMP/sdk.log"; exit 1; }
-  echo no | avdmanager create avd --name game --package "$avd" --device pixel_6
+  # Point both the Java command-line tools and the emulator at one AVD.
+  export ANDROID_USER_HOME="$HOME/.android"
+  export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+  export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+  mkdir -p "$ANDROID_AVD_HOME"
+  avdmanager create avd --name game --package "$avd" --device pixel_6 \
+    --path "$ANDROID_AVD_HOME/game.avd" <<< no
+  test -f "$ANDROID_AVD_HOME/game.avd/config.ini"
+  if [[ ! -f "$ANDROID_AVD_HOME/game.ini" ]]; then
+    printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' \
+      "$ANDROID_AVD_HOME/game.avd" > "$ANDROID_AVD_HOME/game.ini"
+  fi
+  emulator -list-avds | grep -Fx game
   if [[ ! -w /dev/kvm ]]; then
     sudo chgrp "$(id -gn)" /dev/kvm
     sudo chmod g+rw /dev/kvm
   fi
-  flutter build apk --debug --target-platform android-x64
+  adb start-server
   "$ANDROID_HOME/emulator/emulator" -avd game -no-snapshot -no-window -no-audio \
-     -gpu swiftshader_indirect -no-boot-anim -no-metrics > "$RUNNER_TEMP/avd.log" 2>&1 &
+     -gpu swiftshader -no-boot-anim -no-metrics > "$RUNNER_TEMP/avd.log" 2>&1 &
   emulator_pid=$!
   trap 'adb emu kill || true' EXIT
   for attempt in {1..120}; do
@@ -52,6 +64,11 @@ android)
     if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]]; then break; fi
     sleep 2
   done
+  if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then
+    tail -40 "$RUNNER_TEMP/avd.log"
+    exit 1
+  fi
+  flutter build apk --debug --target-platform android-x64
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell wm dismiss-keyguard
   adb install -t build/app/outputs/flutter-apk/app-debug.apk
@@ -61,9 +78,8 @@ android)
   sleep 20
   adb exec-out screencap -p > "$screens/android-home.png"
   adb shell pidof "$app"
-  adb shell uiautomator dump /sdcard/opengame.xml
-  adb exec-out cat /sdcard/opengame.xml > "$RUNNER_TEMP/window.xml"
-  python3 - "$RUNNER_TEMP/window.xml" <<'PY'
+  if adb shell uiautomator dump /sdcard/opengame.xml && adb exec-out cat /sdcard/opengame.xml > "$RUNNER_TEMP/window.xml" && grep -q '<hierarchy' "$RUNNER_TEMP/window.xml"; then
+    python3 - "$RUNNER_TEMP/window.xml" <<'PY'
 import re, sys, subprocess, xml.etree.ElementTree as ET
 for el in ET.parse(sys.argv[1]).iter():
     if any('开始试玩' in el.get(k,'') for k in ['text','content-desc']):
@@ -73,6 +89,7 @@ for el in ET.parse(sys.argv[1]).iter():
 else:
     print('No play action in the accessibility tree. Review the captured screen.')
 PY
+  fi
   sleep 8
   adb exec-out screencap -p > "$screens/android-play.png"
   adb shell am force-stop "$app"
