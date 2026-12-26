@@ -1,4 +1,4 @@
-import {library as db, save, bytes, missing, ready, loader, resume, pause, jobs, issues, urlPackage, unpack, session, add, fork, bundle, clean} from './library.js'
+import {activateGame,library as db, save, bytes, missing, ready, loader, resume, pause, jobs, issues, urlPackage, unpack, session, add, fork, bundle, clean} from './library.js'
 import {uid,record,restore,ticket,newSession,update} from './session.js'
 import {mount,asUrl,mime} from './player.js'
 import {initial,applyAction,proposal,verifyRules} from './qinglan/core.js'
@@ -60,7 +60,7 @@ const tabs=[['home','首页','game'],['library','游戏库','book'],['studio','�
 const nav=(i,phone=false)=>btn(phone&&i===3?'下载':tabs[i][1],tabs[i][0],tabs[i][0]===view?'on':'',tabs[i][2])
 const agent=()=>onlineAgent
 const studio=studioUI({$,btn,esc,show,guard,agent,call,notify,install,editor,game,detail,createCopy,remember,log,refresh})
-const versions=versionUI({agent,call,$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log})
+const versions=versionUI({start,agent,call,$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log})
 const unique=()=>[...new Map(db.games.filter(g=>!g.link).map(g=>[g.family,g])).values()]
 function projects(){
   const chats=db.chats.filter(t=>game(t.game))
@@ -145,7 +145,6 @@ async function install(pkg,activate=true){
   if(g.remote){
     if(!g.paused)resume(g)
   }
-  if(activate&&!g.link)db.current=g.id
   await save()
   await prepare(g)
   render()
@@ -228,14 +227,14 @@ function leave(){
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
   render()
 }
-async function start(g,trial=false){
+async function start(g,trial=false,reading=null){
   modal.close()
   dispose?.()
-  const previous=db.current
-  const s=session(g)
+  const previous=db.current,preferred=db.preferred[g.family]
+  const s=reading?.copy||session(g)
   const identity=uid()
-  playing={g,trial,identity}
-  $('#bar').innerHTML=`${btn('退出','exit','','arrow')}<b>${trial?'试玩副本':esc(g.title)}</b>${trial?btn('重试','retry','soft','reload'):`${btn('二创','edit','','layers',g.id)}${btn('辅助','world','','bolt',g.id)}${btn('存档','saves','','clock',g.id)}`}${document.fullscreenEnabled?btn('全屏','full','','full'):''}`
+  playing={g,trial,identity,reading}
+  $('#bar').innerHTML=`${btn('退出','exit','','arrow')}<b>${reading?'试读旧档 · ':''}${trial?'试玩副本':esc(g.title)}</b>${reading?'':trial?btn('重试','retry','soft','reload'):`${btn('二创','edit','','layers',g.id)}${btn('辅助','world','','bolt',g.id)}${btn('存档','saves','','clock',g.id)}`}${document.fullscreenEnabled?btn('全屏','full','','full'):''}`
   $('#screen').hidden=false
   $('#frame').textContent='正在打开本机文件…'
   let token=ticket(s)
@@ -244,11 +243,18 @@ async function start(g,trial=false){
       if(playing?.identity!==identity)throw Error('本次游玩已结束')
       update(s,token,patch)
       token=ticket(s)
-      await save()
+      if(!reading)await save()
     },()=>actions.exit(),notify)
     if(playing?.identity!==identity)stop()
-    else {dispose=stop;if(!trial){db.current=g.id;await save()}}
-  }catch(e){if(!trial)db.current=previous;leave();throw e}
+    else {dispose=stop;if(!trial&&!reading){activateGame(g);await save()}}
+  }catch(e){
+    if(playing?.identity===identity){
+      if(!trial&&!reading){db.current=previous;db.preferred[g.family]=preferred}
+      leave()
+      if(reading)versions.actions.compare(reading.a.id+'|'+g.id)
+    }
+    throw e
+  }
 }
 async function refresh(g){
   await save()
@@ -386,6 +392,7 @@ async function editor(g,wish=''){
 async function createCopy(g,path,text,title,report){
   if(db.draft)throw Error('请先处理已有副本')
   const old=await (await loader(g).need(path)).text()
+  if(old.includes('\r\n')&&!text.includes('\r'))text=text.replaceAll('\n','\r\n')
   if(old===text)throw Error('内容没有变化')
   if(new Blob([text]).size>1024*1024)throw Error('单个文本文件不能超过 1 MiB')
   if(path.endsWith('.json'))JSON.parse(text)
@@ -505,9 +512,9 @@ const actions={
     show(g.title,grid(db.games.filter(x=>x.family===g.family),false)+btn('新建对话','edit','primary','chat',g.id)+db.chats.filter(t=>t.family===g.family).map(t=>btn(t.title,'thread','soft','chat',t.id)).join(''))
   },
   thread:id=>{thread=id;edit(game(db.chats.find(t=>t.id===id).game))},
-  select:async id=>{db.current=id;await save();go('home')},
+  select:async id=>{activateGame(game(id));await save();go('home')},
   play:async id=>start(await selected(id)),
-  exit:()=>{const t=playing?.trial;leave();if(t)preview()},
+  exit:()=>{const old=playing;leave();if(old?.trial)preview();if(old?.reading)versions.finishRead(old.reading)},
   full:()=>document.fullscreenElement?document.exitFullscreen():$('#screen').requestFullscreen(),
   read:async id=>media(await selected(id),'chapters'),
   watch:async id=>media(await selected(id),'episodes'),
@@ -631,7 +638,7 @@ document.addEventListener('visibilitychange',()=>{
     background=playing
     dispose?.()
   }else if(!document.hidden&&background){
-    if(background===playing)guard(start)(playing.g,playing.trial)
+    if(background===playing)guard(start)(playing.g,playing.trial,playing.reading)
     background=false
   }
 })

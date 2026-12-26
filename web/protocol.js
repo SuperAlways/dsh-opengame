@@ -13,6 +13,11 @@ function mapFields(data,valid,field){
   if(data===undefined)return
   check(object(data)&&Object.keys(data).length<=64&&Object.entries(data).every(([k,v])=>key(k)&&valid(v)),field)
 }
+function stable(value){
+  if(Array.isArray(value))return value.map(stable)
+  if(!object(value))return value
+  return Object.fromEntries(Object.keys(value).sort().map(k=>[k,stable(value[k])]))
+}
 function extensions(input,files){
   if(input.protocolVersion===undefined)return {}
   check(input.protocolVersion==='0.1','protocolVersion')
@@ -32,6 +37,8 @@ function extensions(input,files){
       if(rule.action==='migrate'){
         check(save.mode==='managed'&&(rule.rename||rule.defaults),'迁移字段')
         mapFields(rule.rename,key,'迁移重命名')
+        const targets=Object.values(rule.rename||{})
+        check(new Set(targets).size===targets.length&&!targets.some(k=>Object.hasOwn(rule.rename,k)),'迁移字段重叠')
         mapFields(rule.defaults,scalar,'迁移初值')
       }
       if(rule.required!==undefined)check(Array.isArray(rule.required)&&rule.required.every(key),'存档必需字段')
@@ -58,7 +65,7 @@ function extensions(input,files){
   if(input.extensions!==undefined)check(object(input.extensions),'extensions')
   const out=Object.fromEntries(fields.filter(k=>input[k]!==undefined).map(k=>[k,input[k]]))
   check(JSON.stringify(out).length<=120000,'声明过大')
-  return out
+  return stable(out)
 }
 function manifest(pkg){
   const {key:id,title,version,entry,story,rules,cover,modifiers,files}=pkg

@@ -1,7 +1,7 @@
 import {changes,compatibility,copySave} from './protocol.js'
 import {library as db,save,readVersion,session,missing,urlPackage} from './library.js'
 
-const canCheck=g=>!!(g&&!g.link&&!g.base&&(g.remote||g.format))
+const canCheck=g=>!!(g&&!g.link&&!g.base&&!g.authored&&(g.remote||g.format))
 const inFamily=g=>db.games.filter(x=>!x.link&&x.family===g.family)
 const upstream=g=>inFamily(g).find(canCheck)
 const saveLabels={unknown:'兼容性未知',direct:'作者声明可直接复制',migrate:'需要转换旧档',restart:'从头开始'}
@@ -13,7 +13,7 @@ function listGames(){
     if(seen.has(key))return false
     seen.add(key)
     return true
-  }).map(g=>db.games.find(x=>x.family===g.family&&x.id===db.current&&!g.link)||g)
+  }).map(g=>db.games.find(x=>x.family===g.family&&x.id===db.preferred[g.family]&&!g.link)||g)
 }
 function textDiff(a,b){
   const left=a.split(/\r?\n/),right=b.split(/\r?\n/)
@@ -23,7 +23,7 @@ function textDiff(a,b){
   const lines=(set,prefix)=>set.slice(start,Math.min(set.length-end,start+60)).map(t=>prefix+' '+t.slice(0,320)).join('\n')
   return `从第 ${start+1} 行起 · 各显示至多 60 行，每行 320 字\n${lines(left,'−')}\n${lines(right,'+')}`
 }
-function versionUI({agent,call,$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log}){
+function versionUI({start,agent,call,$,show,btn,esc,game,size,date,detail,notify,install,subtitle,render,log}){
   db.watch??={}
   let review,checking=false,selection
   $('dialog').addEventListener('close',()=>{if(!$('dialog').open){review=null;selection=null}})
@@ -43,7 +43,7 @@ function versionUI({agent,call,$,show,btn,esc,game,size,date,detail,notify,insta
     show('全部版本',`<h3>${esc(g.title)}</h3><p>每版独立存档。打开详情可继续游戏或导出，比较以当前所选版本为起点。</p>`+
       inFamily(g).map(v=>{
         const parent=game(v.base||v.previousId)
-        return `<section class="panel version-box"><small>${v.id===db.current?'上次游玩 · ':''}${v.base?'个人二创':v.protocolVersion?'作者发布':'本机收录'}${parent?' · 来自 '+subtitle(parent):''}</small>
+        return `<section class="panel version-box"><small>${v.id===db.current?'上次游玩 · ':''}${v.base?'个人二创':v.authored?'本机发布':v.protocolVersion?'作者发布':'本机收录'}${parent?' · 来自 '+subtitle(parent):''}</small>
           <b>${subtitle(v)}</b><small>${esc(v.release?.notes||'')} ${hasData(session(v))?' · 有本地进度':''}</small>
           <div class="row">${btn('版本详情','detail',v.id===id?'primary':'soft','',v.id)}
           ${v.id===id?'':btn('比较与存档','compare','','',g.id+'|'+v.id)}</div></section>`
@@ -147,14 +147,25 @@ function versionUI({agent,call,$,show,btn,esc,game,size,date,detail,notify,insta
     const {a,b}=review
     const trial=compatibility(a,b).action==='unknown'
     show('复制进度到目标版本',`<p>${subtitle(a)} → ${subtitle(b)}</p>
-      <p>${trial?'兼容性未知。请确认信任新版，进入后自行核对进度。':'将按作者声明处理，进入后请核对进度。'}旧版保持原样，不会复制聊天记录。</p>
-      ${btn('确认复制','confirmCarry','primary')}`)
+      <p>${trial?'兼容性未知。确认信任新版后临时运行，退出时再决定是否保留试读进度。':'将按作者声明处理，进入后请核对进度。'}旧版保持原样，不会复制聊天记录。</p>
+      ${btn(trial?'开始试读':'确认复制','confirmCarry','primary')}`)
   }
   async function confirmCarry(){
     const {a,b}=review
     if(!game(a.id)||!game(b.id)||hasData(session(b)))throw Error('目标已有进度或版本已移除')
-    const prior=session(b)
     const copy=copySave(a,b,session(a),true)
+    if(compatibility(a,b).action==='unknown')return start(b,false,{a,b,copy})
+    await persistCopy({a,b,copy})
+  }
+  function finishRead({a,b,copy}){
+    review={a,b,copy}
+    show('试读结束',`<p>${subtitle(a)} → ${subtitle(b)}</p>
+      <p>进度是否正确？确认后把试读中的进度保存到目标版。放弃或关闭不会写入，仍可重新试读。</p>
+      ${btn('采用试读进度','adoptRead','primary')}${btn('放弃试读','discardRead','soft')}`)
+  }
+  async function persistCopy({a,b,copy}){
+    if(!game(a.id)||!game(b.id)||hasData(session(b)))throw Error('目标已有进度或版本已移除')
+    const prior=session(b)
     copy.copiedFrom=a.id
     db.sessions[b.id]=copy
     try{await save()}catch(e){db.sessions[b.id]=prior;throw e}
@@ -212,7 +223,7 @@ function versionUI({agent,call,$,show,btn,esc,game,size,date,detail,notify,insta
     }
     return true
   }
-  return {info,daily,reimport,actions:{versions,check,explain,compareText,acceptUpdate,carry,confirmCarry,subscribe:watch,
+  return {info,daily,reimport,finishRead,actions:{adoptRead:()=>persistCopy(review),discardRead:()=>compare(review.a,review.b),versions,check,explain,compareText,acceptUpdate,carry,confirmCarry,subscribe:watch,
     compare(pair){const [x,y]=pair.split('|');compare(game(x),game(y))}}}
 }
 

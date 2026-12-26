@@ -71,6 +71,12 @@ function guidePaths(g,kind){
   return [...new Set([g.world?.index,...(kind==='director'?[g.director?.guide]:
     [c?.guide,...(c?.skills||[]),c?.assets,c?.checks])].filter(Boolean))]
 }
+function publication(g){
+  if(g.lastPublication)return g.lastPublication
+  const {release,version,family,save}=g
+  return {release,version,family,save}
+}
+const editorText=text=>text.replace(/\r\n?/g,'\n')
 function change(text,{find,replace}){
   if(typeof find!=='string'||!find||typeof replace!=='string'||find===replace||replace.length>6000||
      text.indexOf(find)<0||text.indexOf(find)!==text.lastIndexOf(find))throw Error('需要唯一匹配原文的一段修改')
@@ -87,4 +93,4 @@ async function reissue(pkg,version,notes,action,prior=pkg){
   return identify({...manifest(pkg),version:version.trim(),save,release},pkg.source)
 }
 
-export { template, project, guidePaths, change, reissue }
+export { publication, editorText, template, project, guidePaths, change, reissue }

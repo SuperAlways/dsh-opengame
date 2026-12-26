@@ -1,4 +1,4 @@
-import {guidePaths,project,template,change,reissue} from './studio.js'
+import {publication,editorText,guidePaths,project,template,change,reissue} from './studio.js'
 import {indexPackage,identify,digest} from './installer.js'
 import {manifest,availableEvents} from './protocol.js'
 import {loader,session,stage} from './library.js'
@@ -64,7 +64,7 @@ function studioUI({$,btn,esc,show,guard,agent,call,notify,install,editor,game,de
     connect('remix',async()=>{
       const path=$('#path').value,text=$('#content').value
       if(!path||!text||text.length>10000)throw Error('请选择 10000 字以内的文本文件')
-      if(text!==await (await loader(g).need(path)).text())throw Error('请先为手动编辑生成副本')
+      if(text!==editorText(await (await loader(g).need(path)).text()))throw Error('请先为手动编辑生成副本')
       return {path,text,guides:await guides(g,'remix')}
     },(proposal,wish,{text,path})=>{
       if(path!==$('#path').value||text!==$('#content').value)throw Error('文件已切换，请重新发送')
@@ -91,8 +91,7 @@ function studioUI({$,btn,esc,show,guard,agent,call,notify,install,editor,game,de
   }
   function publish(id){
     const g=game(id)
-    const prev=game(g.base)
-    const prior=prev?.protocolVersion?prev:g
+    const prior=publication(g)
     const list=[...new Set([...guidePaths(g,'remix'),...guidePaths(g,'director')])]
     show('协议与发布',`<b>OpenGame ${esc(g.protocolVersion)} · ${esc(g.version)}</b>
       <small>作品 ${esc(g.key)} · 存档 ${esc(g.save.mode)} ${g.save.schemaVersion||''}</small>
@@ -105,7 +104,7 @@ function studioUI({$,btn,esc,show,guard,agent,call,notify,install,editor,game,de
       <button class="primary" id="issue">生成新版本</button>${btn('导出当前版本 ZIP','export','soft','download',id)}`)
     $('#issue').onclick=guard(async()=>{
       const next=await reissue(g,$('#nextVersion').value,$('#notes').value,$('#rule')?.value||'unknown',prior)
-      if(g.remote||g.format||g.base&&!prev?.protocolVersion||prev?.remote||prev?.format)next.base=g.id
+      next.authored=true
       next.previousId=g.id
       next.remote=g.remote
       detail(await install(next,false))

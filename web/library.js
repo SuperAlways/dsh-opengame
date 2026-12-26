@@ -2,6 +2,7 @@ import {digest,pathOf,indexPackage,identify,locate,fileUrl,checkBlob,Download,LI
 import {zipSync,unzipSync} from './vendor/fflate.js'
 import {newSession} from './session.js'
 
+import {publication} from './studio.js'
 import {snapshot} from './snapshot.js'
 import {manifest as describe} from './protocol.js'
 
@@ -24,6 +25,13 @@ async function write(store,key,value){
 const read=(store,k)=>request(db.transaction(store).objectStore(store).get(k))
 const have=new Set(await request(db.transaction('assets').objectStore('assets').getAllKeys()))
 const library=await read('library','data')||{games:[],current:'',sessions:{},chats:[],draft:null,log:[],books:{}}
+library.preferred??={}
+function activateGame(g){
+  library.current=g.id
+  library.preferred[g.family]=g.id
+}
+const last=library.games.find(g=>g.id===library.current&&!g.link)
+if(last)activateGame(last)
 const save=()=>write('library','data',library)
 const bytes=pkg=>pkg.files.reduce((sum,f)=>sum+f.size,0)
 const missing=pkg=>pkg.files.filter(f=>!have.has(f.sha256))
@@ -174,7 +182,7 @@ function session(pkg){
 }
 async function add(pkg,activate=true){
   await persistPackage(pkg)
-  const previous=library.current
+  const previous=library.current,preferred=library.preferred[pkg.family]
   const item=library.games.find(g=>g.id===pkg.id)||pkg
   if(item===pkg){
     if(pkg.format&&!pkg.base&&!pkg.edition){
@@ -184,11 +192,12 @@ async function add(pkg,activate=true){
   }
   if(!item.link){
     session(item)
-    if(activate&&ready(item))library.current=item.id
+    if(activate&&ready(item))activateGame(item)
   }
   try{await save()}catch(e){
     if(item===pkg)library.games=library.games.filter(x=>x!==item)
     library.current=previous
+    if(pkg.family)library.preferred[pkg.family]=preferred
     throw e
   }
   return item
@@ -206,7 +215,7 @@ async function fork(pkg,path,text){
   }
   const copy=await identify(info,pkg.source)
   await storage.put(sha256,blob)
-  return {...copy,remote:pkg.remote,base:pkg.id}
+  return {...copy,remote:pkg.remote,base:pkg.id,lastPublication:pkg.protocolVersion?publication(pkg):undefined}
 }
 async function bundle(pkg){
   const files={}
@@ -224,4 +233,4 @@ async function clean(){
   return unused.length
 }
 
-export { stage, readVersion, persistPackage, library, save, bytes, missing, ready, loader, resume, pause, jobs, issues, urlPackage, unpack, session, add, fork, bundle, clean }
+export { activateGame, stage, readVersion, persistPackage, library, save, bytes, missing, ready, loader, resume, pause, jobs, issues, urlPackage, unpack, session, add, fork, bundle, clean }

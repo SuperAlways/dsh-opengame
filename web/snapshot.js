@@ -28,6 +28,10 @@ async function snapshot(address,read){
   }
   for(const [path,url] of queue){
     const data=await read(url,remaining)
+    if(path!==entry&&/\.(?:m?js|css|json|wasm|png|webp|jpe?g|woff2?)$/i.test(path)&&
+      /^\s*<(?:!doctype\s+html|html|head|title|body)\b/i.test(await data.slice(0,1024).text())){
+      throw Error(path+' 返回了网页，请检查文件地址')
+    }
     remaining-=data.size
     files[path]=data
     if(path===entry){

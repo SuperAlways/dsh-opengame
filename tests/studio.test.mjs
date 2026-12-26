@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeTools,runWish} from '../agent.mjs'
-import {template,reissue,change,guidePaths} from '../web/studio.js'
+import {template,reissue,change,guidePaths,publication,editorText} from '../web/studio.js'
 import {indexPackage} from '../web/installer.js'
 import {compatibility,availableEvents} from '../web/protocol.js'
 
@@ -19,6 +19,16 @@ test('native projects carry creation and play guidance, and distinct releases',a
     const move=availableEvents(g,{})[0]
     assert.equal(availableEvents(g,{[move.key]:move.value}).length,0)
   }
+})
+test('two edits use the last release and textarea CRLF normalization is reversible',async()=>{
+  const {files,info}=template({kind:'inn',title:'小小客栈',reward:1})
+  const a=await indexPackage(files,'x',info)
+  const first={...a,base:a.id,release:{id:'copy-1'},lastPublication:publication(a)}
+  const second={...first,base:'copy1',release:{id:'copy-2'},lastPublication:publication(first)}
+  const next=await reissue(second,'1.2','新版','direct',publication(second))
+  assert.equal(next.release.previous,a.release.id)
+  assert.equal(compatibility(a,next).action,'direct')
+  assert.equal(editorText('a\r\nb\r\nc'),'a\nb\nc')
 })
 test('single file change requires an unambiguous match and explicit inspection',()=>{
   const input={kind:'remix',wish:'增加奖励',game:{path:'index.html',text:'reward=1',guides:['世界观']}}

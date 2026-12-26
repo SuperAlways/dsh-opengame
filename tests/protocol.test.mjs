@@ -15,8 +15,12 @@ test('legacy manifests keep original identities, native fields survive serializa
   const a=await game({id:'tea'})
   const {id,family,source,...meta}=a
   assert.equal(id,await digest(JSON.stringify([family,meta])))
+  const legacyId='11b3ca8f71d671a57c0e911b62b7786bffb165fa77f916974c113f475cef9e31'
+  const existing={[legacyId]:{state:{score:6}}}
+  assert.equal(existing[id].state.score,6)
   assert.equal(Object.keys(meta).length,9)
   const g=await game()
+  assert.equal((await game({...v1,save:{schemaVersion:1,mode:'managed'}})).id,g.id)
   assert.deepEqual(g.creation,v1.creation)
   assert.deepEqual(g.extensions,v1.extensions)
   assert.deepEqual(await identify(manifest({...g,privateData:'secret'}),origin),g)
