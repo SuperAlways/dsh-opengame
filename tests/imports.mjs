@@ -19,6 +19,8 @@ try{
   const requests=[]
   let changed=false,corrupt=false,stalled=true,release
   const gate=new Promise(ok=>release=ok)
+  let enter
+  const fight=new Promise(ok=>enter=ok)
   const v2=JSON.parse(await readFile(new URL('../web/qinglan/opengame.json',import.meta.url)))
   const payload='{"title":"山门试剑 · 新","routes":[]}'
   Object.assign(v2.files.find(f=>f.path==='maps/gate.json'),{sha256:await digest(payload),size:Buffer.byteLength(payload)})
@@ -26,6 +28,7 @@ try{
   await p.route(base+'example/**',async route=>{
     const file=route.request().url().slice((base+'example/').length)
     requests.push(file)
+    if(file==='art/fight.png')await fight
     if(file==='maps/cave.json'&&stalled)await gate
     if(changed&&file==='opengame.json')return route.fulfill({json:v2})
     if(changed&&file==='maps/gate.json')return route.fulfill({body:corrupt?'bad':payload})
@@ -44,6 +47,14 @@ try{
   await p.locator('dialog [data-a=play]').tap()
   await frame.getByText('练剑 +5').tap()
   await frame.getByText('修行有成',{exact:false}).waitFor()
+  await frame.getByText('上山试剑').tap()
+  await frame.getByText('正在读取场景…').waitFor()
+  assert.ok(await p.locator('#bar [data-a=world]').isDisabled())
+  enter()
+  await frame.getByText('出剑',{exact:true}).waitFor()
+  await p.locator('#bar [data-a=world]:enabled').waitFor()
+  await frame.getByText('回村',{exact:true}).tap()
+  await frame.getByText('练剑 +5').waitFor()
   assert.equal(requests.includes('maps/cave.json'),true)
   await action('exit')
   await action('downloads')
@@ -51,6 +62,7 @@ try{
   await p.locator('[data-a=resume]').waitFor()
   await p.reload()
   await action('downloads')
+  console.log('after restart',await p.locator('main').innerText())
   await p.locator('[data-a=resume]').waitFor()
   const heroCount=requests.filter(x=>x==='art/harbor.png').length
   release()

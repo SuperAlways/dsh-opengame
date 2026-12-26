@@ -20,7 +20,7 @@ try{
   for(const phone of [false,true]){
     const ctx=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1440,height:940},hasTouch:phone,isMobile:phone,acceptDownloads:true})
     page=await ctx.newPage()
-    page.setDefaultTimeout(remote?22000:4800)
+    page.setDefaultTimeout(remote?75000:4800)
     const errors=[],resources=[]
     page.on('pageerror',err=>{errors.push(err.message);console.log('Error',err.message.slice(0,180))})
     page.on('request',r=>{if(r.url().startsWith(base+'qinglan/'))resources.push(r.url().slice(base.length))})
@@ -28,7 +28,12 @@ try{
     const tap=loc=>phone?loc.tap():loc.click()
     const action=a=>tap(page.locator(`[data-a="${a}"]:visible`).last())
     const frame=()=>page.frameLocator('iframe')
-    const step=text=>tap(frame().getByRole('button',{name:text,exact:true}))
+    const step=async text=>{
+      const button=frame().getByRole('button',{name:text,exact:true})
+      await button.waitFor()
+      await button.evaluate(el=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(el.isConnected)))))
+      await tap(button)
+    }
     const see=text=>frame().getByText(text,{exact:false}).first().waitFor()
     const awake=()=>frame().getByRole('heading',{name:'渡口春深'}).waitFor()
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:40000})
@@ -38,7 +43,7 @@ try{
     await awake()
     console.log(phone?'touch':'desktop','town ready',resources.join(','))
     await step('上山试剑')
-    await see('石虎')
+    await see('石虎 · 余血 100')
     await action('world')
     await action('power')
     await see('本场辅助')
@@ -92,7 +97,7 @@ try{
     await action('play')
     await awake()
     await step('上山试剑')
-    await see('石虎')
+    await see('石虎 · 余血 100')
     assert.equal(await frame().getByText('收剑取灯').count(),0)
     await action('exit')
     await action('new')
