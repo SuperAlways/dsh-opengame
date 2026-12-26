@@ -1,0 +1,60 @@
+name: Build OpenGame clients
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        description: Client
+        options: [all, android, ios]
+        default: all
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.target == 'all' && '["android","ios"]' || format('["{0}"]', inputs.target)) }}
+    runs-on: ${{ matrix.platform == 'ios' && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: node --test tests/*.test.mjs
+      - name: Generate a clean app with bundled local assets
+        run: node mobile/prepare.mjs "$RUNNER_TEMP/app" ${{ matrix.platform }}
+      - name: Check Flutter wrapper
+        run: cd "$RUNNER_TEMP/app" && dart analyze lib --no-fatal-warnings
+      - name: Package Android ARM64
+        if: matrix.platform == 'android'
+        run: |
+          cd "$RUNNER_TEMP/app"
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/OpenGame-arm64.apk"
+      - name: Package unsigned iOS app
+        if: matrix.platform == 'ios'
+        run: |
+          cd "$RUNNER_TEMP/app"
+          flutter build ios --release --no-codesign
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "$RUNNER_TEMP/OpenGame-ios-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenGame-${{ matrix.platform }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/OpenGame-*
