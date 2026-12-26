@@ -1,0 +1,48 @@
+{
+  "name": "dsh-opengame",
+  "version": "0.0.5",
+  "type": "module",
+  "license": "MIT",
+  "description": "OpenGame game link handoff for DSH and DSH Go",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml"
+  ],
+  "engines": {
+    "dsh": "0.3.0-rc.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dshGo": {
+    "v": 1,
+    "title": "OpenGame",
+    "wants": ["draft"],
+    "contributes": {
+      "composer.actions": [
+        {
+          "id": "game.open",
+          "label": "导入游戏链接"
+        }
+      ],
+      "drawer.shortcuts": [
+        {
+          "id": "game.library",
+          "label": "OpenGame",
+          "effect": {
+            "type": "link",
+            "url": "https://superalways.github.io/html-playground/opengame/"
+          }
+        }
+      ]
+    }
+  }
+}
