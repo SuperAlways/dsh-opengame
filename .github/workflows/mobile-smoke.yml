@@ -1,0 +1,45 @@
+name: OpenGame device startup
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Simulator to run
+        type: choice
+        options: [all, android, ios]
+        default: all
+permissions:
+  contents: read
+
+jobs:
+  startup:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.target == 'all' && '["android","ios"]' || format('["{0}"]', inputs.target)) }}
+    runs-on: ${{ matrix.platform == 'ios' && 'macos-latest' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: node mobile/prepare.mjs "$RUNNER_TEMP/app" ${{ matrix.platform }}
+      - name: Launch on a fresh system and capture its display
+        run: bash tests/simulator.sh ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: OpenGame-${{ matrix.platform }}-screens
+          path: ${{ runner.temp }}/screens/*.png
+          if-no-files-found: warn
