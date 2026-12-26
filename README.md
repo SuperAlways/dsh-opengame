@@ -1,55 +1,66 @@
-# OpenGame
+**简体中文** · [繁體中文](README.zh-TW.md) · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-用手机或电脑收下 HTML 游戏，在本机继续玩。可在独立副本上二创，或使用游戏开放的数值修改器与剧情事件。普通游玩无需账号、模型或连接另一台电脑。
+<p align="center"><img src="web/art/icon.png" width="86" alt="OpenGame"></p>
+<h1 align="center">OpenGame</h1>
 
-[打开 OpenGame](https://superalways.github.io/html-playground/opengame/) · [直接玩《青岚剑录》](https://superalways.github.io/html-playground/opengame/qinglan/) · [单文件离线版](https://superalways.github.io/html-playground/opengame/qinglan-offline.html)
+<h2 align="center">玩你想玩的游戏，创造你想要的世界。</h2>
+<p align="center"><strong>Play Your Games. Create Your Worlds.</strong></p>
 
-## 启动
+[立即体验](https://superalways.github.io/html-playground/opengame/)　·　[下载客户端](https://github.com/SuperAlways/dsh-opengame/releases)　·　[单文件离线试玩](https://superalways.github.io/html-playground/opengame/qinglan-offline.html)　·　[使用与构建指南](docs/guide.zh-CN.md)　·　[源码 ZIP](https://github.com/SuperAlways/dsh-opengame/archive/refs/heads/main.zip)
 
-- 手机或电脑可以直接打开上面的网页。在支持安装的浏览器里选择“安装”或“添加到主屏幕”。首次启动需联网。等游戏显示“已下载完全”并让浏览器完成离线缓存后，再断网重开。
-- Windows 安装 Node.js 22.19 或更新版本后，在解压后的目录双击 `OpenGame.cmd`。它启动本机服务，并尝试用 Edge 或 Chrome 的应用窗口打开播放器。保留终端窗口，结束时按 Ctrl+C。
-- 其他平台可在仓库根目录运行 `node server.mjs`，打开 [本机播放器](http://127.0.0.1:45321/)。服务只监听本机。播放器无须安装 npm 包。也能把 `web/` 原样部署到独立 HTTPS 站点。
-- 在线版和本机版使用不同的存储空间。播放器以网站来源和浏览器配置区分设备，使用 IndexedDB 保存游戏文件、版本、存档和项目对话。同一来源只允许一个活动窗口。请在清除站点数据或更换设备前分别导出游戏 ZIP 和存档。浏览器可能回收站点数据，可在设置申请持久存储。
+OpenGame 是一个开源 HTML 游戏平台，接入了 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) 和 [DSH Go](https://github.com/ccch1mneyyy/dsh-go)。把喜欢的游戏收进自己的游戏库，随时接着玩。想改点什么，就从眼前这一幕开始。
 
-## 玩与改
+![OpenGame 电脑游戏库，原版和二创版同时保留](docs/images/library.png)
 
-1. 在首页点“开始试玩”，或从“导入游戏”粘贴作者的 HTTPS 链接、选择本机 HTML、文件夹或 ZIP。没有可读取清单的网页仅保存网址。导入前确认作品来源可信且你有权使用。
-2. 《青岚剑录》里先练剑四次，或上山试剑后在“辅助”中临时调整攻击力。按 J 触发场景首项，Esc 退出。三月可在“剧情导演”里安排或取消四月邀约。进入下月，亲自选择是否表白。
-3. 在“游戏二创”里给山门增加一条过关路线，或用工程文件编辑器修改一个文本文件。试玩后保留为独立版本，或放弃副本。项目、最近对话与修改记录保存在本机。手动编辑不自动验证任意脚本。
-4. 在“游戏库”中打开某一版，保存检查点、读档、从头开始或导出。回退前自动留档，每个版本保留最近 32 个检查点。备份只接受相同来源及内容标识的版本。ZIP 作为新的本地来源导入，和链接版分开存档。移出游戏库会保留存档，可在设置清理未引用文件。
-5. “小说”和“影视”读取作者随包提供的内容。《青岚剑录》附带六个短章节和三集图文分镜，支持对应跳转及阅读位置记忆。
+## 如果游戏听得懂你的想法
 
-## 发布自己的 HTML 作品
+你刷到一款武侠游戏，复制作者的链接，打开 OpenGame。山门前，一头石虎拦住了去路。它只给你三次出剑的机会。
 
-将可公开的作品单独放在一个文件夹。目录中不要放密钥、私有材料或多余文件。在仓库根目录运行以下命令，输出 ZIP 须在作品目录外，且文件名尚未占用。
+> “这一场先让我厉害一点。”
+
+打开**游玩辅助**，把本场攻击调到 40。打完这一场，攻击力就会恢复。想换个故事走向，也可以在三月约沈青禾共赴四月灯会。见面之后，要不要表白仍由你决定。
+
+> “我不想伤害它，能不能给我一条和平过关的路？”
+
+打开**游戏二创**，给山门增加「收剑取灯」。在独立副本里试玩，满意再保留。下次打开游戏库，原来的战斗路线和你创造的新版本都还在。
+
+| 继续游戏 | 游戏二创 | 游玩辅助 |
+| :---: | :---: | :---: |
+| ![继续游戏](docs/images/phone.png) | ![游戏二创](docs/images/remix.png) | ![游玩辅助](docs/images/assist.png) |
+
+*以上为实际运行界面。手机画面来自 Chrome 触屏模拟。*
+
+## 用三种方式过同一座山门
+
+点开 [《青岚剑录》](https://superalways.github.io/html-playground/opengame/) 的「开始试玩」，无需注册或配置模型。
+
+| 想怎么过关 | 试试看 |
+| --- | --- |
+| 自己挑战 | 在渡口练剑四次，再上山试剑，三剑破关。 |
+| 临时帮一把 | 上山后打开「辅助」，调整攻击力，或随时恢复原值。 |
+| 创造另一条路 | 打开「游戏二创」，生成试玩副本，选择「收剑取灯」。 |
+
+同一部作品还带有六个小说短章和三集图文分镜。阅读时可以跳到对应分镜，也可以直接回去继续游戏。
+
+## 带着自己的游戏库出发
+
+- **从链接到离线**　导入本地 HTML、ZIP、文件夹或作者链接。带资源清单的作品先准备启动文件，其余内容分批下载。可以暂停、续传，也可以等「已下载完全」后断网游玩。未能读取清单的网页只保存网址。
+- **保留每次选择**　按项目找回创作对话。原版和副本各有自己的存档，读档前自动保存当前进度。重要作品可导出 ZIP，并单独备份存档。
+- **让手机更好玩**　「游戏二创 → 手机适配」可调整视口、画布布局和按钮大小。「手机试屏」可以对比原版和副本，在四种屏幕上试点控件，检查遮挡和横向溢出。
+- **按需使用 AI**　本机启用 DSH 后，可以描述新路线、提出游玩辅助请求，或让 [opengame-mobile](skills/opengame-mobile/SKILL.md) 根据布局特征建议适配方案。模型提出建议，玩家决定是否采用。普通游玩和手动编辑无需模型。
+
+## 给创作者
+
+用 HTML、JavaScript 和 CSS 制作游戏，保留可读、可改的源文件。用 [opengame.json](web/qinglan/opengame.json) 声明入口、版本、资源、故事目录和开放的数值。用 [存档接口](web/qinglan/game.js) 让玩家接着昨天的进度继续玩。剧情导演需要游戏本身提供事件和规则。
 
 ```sh
-node tools/pack.mjs ./web/qinglan ../qinglan.zip
+node server.mjs
 ```
 
-将 ZIP 解压到静态 HTTPS 站点，供玩家粘贴入口或清单链接。跨站导入要让清单和所有文件允许 CORS 读取，使用直达地址，避免重定向。打包器会跳过隐藏文件、符号链接和 node_modules，重新计算文件大小与 SHA-256。清单中已有的文件阶段会保留，未指定的文件归入启动阶段。请保持服务器返回的文件字节与清单一致，含换行符。
+安装 Node.js 22.19 或更新版本后，在仓库根目录执行上面的命令，打开 [本机播放器](http://127.0.0.1:45321/)。详见[使用与构建指南](docs/guide.zh-CN.md)。
 
-参考 [示例清单](web/qinglan/opengame.json) 和 [游戏入口](web/qinglan/game.js)。作者可以预先在目录根放入 `opengame.json`，设置 id、title、version、entry、cover、story 与文件阶段。默认入口为 `index.html`。每包至多 4096 个文件、解压后合计 256 MiB。文件路径使用相对路径和正斜杠。
+## 致谢与许可
 
-| 字段 | 作用 |
-| --- | --- |
-| files[].phase | start 启动，next 下一场景，later 后续资源。暂停停止后台队列，游戏主动请求仍可读取。 |
-| files[].sha256、size | 文件通过长度和校验后写入本机。内容相同的资源跨版本复用。 |
-| story | 指向含 chapters、episodes 的 JSON。每条包含标题、配图路径及若干段文字，见 [故事目录](web/qinglan/story.json)。 |
-| modifiers | 可选数组。每项含 key、label、min、max，控制存档顶层整数。新建游戏中的星星数量使用该接口。 |
+感谢 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) 提供 AgentLoop 与工具调用能力，感谢 [DSH Go](https://github.com/ccch1mneyyy/dsh-go) 提供移动端插件接口。OpenGame 是独立的社区项目。
 
-播放器用受限 iframe 运行作品。支持独立 HTML、常见静态相对引用、部分相对 ES 模块、包内 fetch 和 localStorage 常用方法。联网后端、任意动态资源路径、循环模块、外部脚本、原生存储和依赖特定浏览器权限的游戏不保证兼容。“已下载完全”只核对清单内容。隔离窗口无法判断作品是否可信，请勿在游戏中输入敏感信息。
-
-接入存档时，通过 `await window.OpenGame.ready` 取得 state 和 version，调用 `await window.OpenGame.save(state)` 保存可 JSON 序列化的状态。状态和模拟 localStorage 合计上限为 120000 个 JSON 字符。剧情导演与山门支线使用附带作品的专用规则。修改示例后运行 `node tools/sample.mjs` 刷新清单，也可附加一个输出文件名生成单文件 HTML。
-
-## DSH 与 DSH Go
-
-- [DSH](https://github.com/deepseek-ai/DeepSeek-Harness) 接入仅在本机服务显式启用。在兼容且已安装依赖、完成构建的 DSH 源码目录准备好官方模型授权。设置 `OPENGAME_DSH_SRC` 为该目录的绝对路径，设置 `OPENGAME_DSH_ENABLED=1`，再运行 `node server.mjs`。可用 `OPENGAME_DSH_MODEL` 指定模型。不要把密钥写入网页或游戏包。
-- 本机接入使用 DSH 的 AgentLoop、工具注册、官方模型适配器及 agent-loop-testkit 的独立宿主。点“交给 DSH 检索并试改”才会发送当前愿望及相关游戏规则或人物进度，可能产生模型费用。每次请求独立运行。二创可检索《青岚剑录》规则并试加支线，辅助可读取当前进度、提出一项数值或邀约调整。采用由玩家确认。静态网页没有本机模型服务。
-- [plugin/](plugin/) 是 DSH 与 DSH Go 的插件包。按宿主支持的本地插件方式加载此目录，DSH 命令 `/opengame` 可附一条 HTTPS 游戏链接。在 DSH Go 的抽屉打开播放器，或将一条游戏链接放入输入框，点“导入游戏链接”。播放器打开后由玩家确认读取。插件使用系统浏览器，不上传本机文件。
-
-## 测试与许可
-
-`npm test` 运行核心测试。若已设置 DSH 源码目录，使用 `node --experimental-transform-types --test tests/*.test.mjs` 执行含脚本模型的 AgentLoop 测试，不请求付费服务。浏览器测试使用 Playwright，可先执行 `npm install` 和 `npx playwright install chromium`，再运行 `npm run test:ui` 与 `npm run test:imports`。可通过 CHROME_PATH 指定 Chrome 可执行文件。
-
-本仓库自有内容采用 [MIT](LICENSE)。ZIP 读写使用 [fflate](web/vendor/fflate.LICENSE)。DSH 和 DSH Go 是独立项目，遵循各自许可证。
+自有代码采用 [MIT](LICENSE) 许可。[fflate](web/vendor/fflate.LICENSE) 和导入的游戏作品遵循各自的许可与授权。请只修改和分享你有权使用的作品。
