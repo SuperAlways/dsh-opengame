@@ -1,4 +1,7 @@
 *{box-sizing:border-box}
+#sandbox{position:relative;overflow:hidden;background:#17253e10;border-radius:14px}
+#device{position:absolute;top:0;left:50%;transform-origin:top center;overflow:hidden;background:#fff}
+#metrics{font-size:13px;color:#274474;overflow-wrap:anywhere}
 :root{font:14px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:#162237;--blue:#315ff0;--soft:#edf3ff;--line:#e2e7ef;--muted:#637188;--rail:228px}
 body,h1,h2,h3,p{margin:0}body:has(dialog[open]),body:has(#screen:not([hidden])){overflow:hidden}img{object-fit:cover}
 button,.file,a{font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;border-radius:10px;padding:9px 13px;min-height:40px;line-height:1.35;text-decoration:none;font-weight:550;transition:background .15s,transform .15s}

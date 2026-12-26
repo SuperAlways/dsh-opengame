@@ -3,13 +3,29 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {validateRules,proposal,verifyRules,applyAction} from './web/qinglan/core.js'
 
+import {readFile} from 'node:fs/promises'
+import {checkPlan} from './web/mobile.js'
 const text={type:'string'},integer={type:'integer'}
 function makeTools({kind,wish,game}){
   if(typeof wish!=='string'||!wish.trim()||wish.length>600)throw Error('请简短描述你的愿望')
   const specs=new Map(),tools=[]
   let inspected=false,candidate,summary
   const register=(name,description,parameters,execute)=>specs.set(name,{name,description,parameters,execute})
-  if(kind==='edit'){
+  if(kind==='mobile'){
+    const m=game.stats
+    if(!['fixed','device','missing'].includes(m.viewport)||!Number.isSafeInteger(m.buttons))throw Error('页面信息不完整')
+    const info={viewport:m.viewport,buttons:m.buttons,canvas:!!m.canvas,hasPointer:!!m.hasPointer,hasSafeArea:!!m.hasSafeArea}
+    register('mobile_inspect','检查视口和页面中的触控元素。仅返回布局特征。',{},()=>{
+      inspected=true
+      return info
+    })
+    register('mobile_trial','创建受限布局提案，mode 可选 flow 或 fit，target 可选 40、44 或 48。由玩家试玩并确认。',{mode:text,target:integer},args=>{
+      if(!inspected)throw Error('请先检查布局')
+      candidate=checkPlan(args)
+      summary=(candidate.mode==='fit'?'画布适配':'内容重排')+' · 触控目标 '+candidate.target+' px'
+      return {summary}
+    })
+  }else if(kind==='edit'){
     const base=validateRules(game.rules)
     register('game_search','检索游戏规则。用一个短关键词，空字符串列全部。',{query:text},({query})=>{
       const keywords='山门 赤霄 石虎 钟声 战斗 三剑 取灯 通关 和平 支线 选项 路线 '+JSON.stringify(base)
@@ -71,7 +87,9 @@ async function runWish(input,script){
   const ctx=new Context()
   let timer,off
   try{
-    const purpose=input.kind==='edit'
+    const purpose=input.kind==='mobile'
+      ?(await readFile(new URL('./skills/opengame-mobile/SKILL.md',import.meta.url),'utf8')).split('---\n').at(-1)
+      :input.kind==='edit'
       ?'先检索游戏规则。检索不到请换关键词或列全部。按玩家要求新增一条过关路线并调用试改验证。不要代玩家采用。'
       :'先读取当前存档。只按用户指定的意愿提出一项调整。好感、邀约、攻击分别使用对应工具。不要替玩家表白。'
     await mountAgentLoopTestDependencies(ctx,{systemPrompt:{personaPrefix:purpose}})
