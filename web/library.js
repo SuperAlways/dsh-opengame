@@ -2,6 +2,8 @@ import {digest,pathOf,indexPackage,identify,locate,fileUrl,checkBlob,Download,LI
 import {zipSync,unzipSync} from './vendor/fflate.js'
 import {newSession} from './session.js'
 
+import {manifest as describe} from './protocol.js'
+
 const request=req=>new Promise((resolve,reject)=>{
   req.onsuccess=()=>resolve(req.result)
   req.onerror=()=>reject(req.error)
@@ -153,8 +155,7 @@ async function fork(pkg,path,text){
 async function bundle(pkg){
   const files={}
   for(const f of pkg.files)files[f.path]=new Uint8Array(await (await loader(pkg).need(f.path)).arrayBuffer())
-  const {key,title,version,entry,story,rules,cover,modifiers}=pkg
-  files['opengame.json']=new TextEncoder().encode(JSON.stringify({id:key,title,version,entry,story,rules,cover,modifiers,files:pkg.files},null,2))
+  files['opengame.json']=new TextEncoder().encode(JSON.stringify(describe(pkg),null,2))
   return new Blob([zipSync(files,{level:0})],{type:'application/zip'})
 }
 async function clean(){

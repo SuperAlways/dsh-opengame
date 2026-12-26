@@ -3,6 +3,8 @@ import {resolve,join,relative,basename,sep} from 'node:path'
 import {zipSync} from '../web/vendor/fflate.js'
 import {indexPackage,identify,LIMIT} from '../web/installer.js'
 
+import {manifest} from '../web/protocol.js'
+
 const [directory,output]=process.argv.slice(2)
 if(!directory||!output)throw Error('node tools/pack.mjs <游戏目录> <输出.zip>')
 const root=resolve(directory)
@@ -29,9 +31,8 @@ const game=await indexPackage(blobs,'local',{id:basename(root),title:basename(ro
 for(const f of game.files){
   f.phase=config.files?.find(x=>x.path===f.path)?.phase||'start'
 }
-const {key:id,title,entry,version,story,rules,cover,files,modifiers}=game
-const meta={id,title,entry,version,story,rules,cover,files,modifiers}
+const meta=manifest(game)
 await identify(meta,'local')
 data['opengame.json']=new TextEncoder().encode(JSON.stringify(meta,null,2)+'\n')
 await writeFile(output,zipSync(data,{level:0}),{flag:'wx'})
-console.log(`已打包 ${files.length} 个文件。解压至静态站点可供链接导入。`)
+console.log(`已打包 ${meta.files.length} 个文件。解压至静态站点可供链接导入。`)
