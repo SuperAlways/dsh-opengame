@@ -27,14 +27,22 @@ print(iphones[-1]["udid"])')
   xcrun simctl terminate "$device" "$app"
   ;;
 android)
+  export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+  if ! command -v sdkmanager >/dev/null; then
+    tools=$(find -L "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f -print -quit)
+    test -n "$tools"
+    export PATH="$(dirname "$tools"):$PATH"
+  fi
+  command -v sdkmanager avdmanager adb
   flutter config --jdk-dir="$JAVA_HOME"
-  flutter build apk --debug --target-platform android-x64
   avd='system-images;android-35;google_apis;x86_64'
-  sdkmanager --install emulator "$avd" > "$RUNNER_TEMP/sdk.log"
+  sdkmanager --install emulator "$avd" > "$RUNNER_TEMP/sdk.log" || { tail -20 "$RUNNER_TEMP/sdk.log"; exit 1; }
   echo no | avdmanager create avd --name game --package "$avd" --device pixel_6
   if [[ ! -w /dev/kvm ]]; then
-    sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+    sudo chgrp "$(id -gn)" /dev/kvm
+    sudo chmod g+rw /dev/kvm
   fi
+  flutter build apk --debug --target-platform android-x64
   "$ANDROID_HOME/emulator/emulator" -avd game -no-snapshot -no-window -no-audio \
      -gpu swiftshader_indirect -no-boot-anim -no-metrics > "$RUNNER_TEMP/avd.log" 2>&1 &
   emulator_pid=$!
